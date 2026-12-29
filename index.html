@@ -43,8 +43,8 @@ header h1{font-size:32px;margin-right:auto}
  <select id="ex" aria-label="Exercise"></select>
  <select id="sec" aria-label="Section" hidden></select>
  <label class="tempo"><input type="range" id="bpm" min="40" max="180" value="80" aria-label="Tempo"><span id="bpmv">80 bpm</span></label>
- <select id="reps" aria-label="Repeats"><option value="1">Once</option><option value="2">2 times</option><option value="4" selected>4 times</option><option value="8">8 times</option></select>
- <button id="click" aria-pressed="true">Click</button><button id="guide" aria-pressed="false">Guide notes</button><button id="band" aria-pressed="true" hidden>Band</button><button id="rec" aria-pressed="true" hidden>Recording</button><button id="coach" aria-pressed="false">Coach</button>
+ <select id="reps" aria-label="Round length"><option value="20" selected>20 bars</option><option value="40">40 bars</option><option value="60">60 bars</option></select>
+ <button id="click" aria-pressed="true">Click</button><button id="guide" aria-pressed="false">Guide notes</button><button id="band" aria-pressed="true" hidden>Band</button><button id="rec" aria-pressed="true" hidden>Recording</button><button id="coach" aria-pressed="false">Coach</button><button id="voice" aria-pressed="true">Voice</button><select id="vox" aria-label="Coach voice" hidden></select>
 </div></section>
 
 <style>
@@ -496,7 +496,7 @@ function stretch(x, sr, k) {
 {
 const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C = { pink: css('--pink'), pale: css('--pale'), ox: css('--ox'), deep: css('--deep'), red: css('--red'), ok: css('--ok'), early: css('--early'), late: css('--late') };
-let S = { inst: 'guitar', bpm: {}, ex: {}, lat: {}, w: {}, tune: {}, map: {}, last: {}, songs: [], click: true, guide: false, band: true, rec: true, coach: false };
+let S = { inst: 'guitar', bpm: {}, ex: {}, lat: {}, w: {}, tune: {}, map: {}, last: {}, songs: [], click: true, guide: false, band: true, rec: true, coach: false, voice: true, vox: '' };
 try { S = Object.assign(S, JSON.parse(localStorage.pocket || '{}')); } catch {}
 const store = () => { try { localStorage.pocket = JSON.stringify(S); } catch {} };
 
@@ -527,12 +527,24 @@ const EX = {
   { n: 'Sixteenth hats', bpm: 65, per: 4, d: { hat: 'xxxxxxxxxxxxxxxx', snare: '....x.......x...', kick: 'x.....x.x.......' } },
   { n: 'Beat with a fill', bpm: 80, per: 2, d: { crash: 'x...............', hat: '.xxxxxxxxxxx....', snare: '..x...x...x.xx..', tom1: '..............x.', tom3: '...............x', kick: 'x...x...x.......' } }]
 };
-// Rhythm ladder: all eight pieces in turn, one bar of each note value. 100% speed is 80 bpm.
+// Rhythm ladder: all eight pieces in turn, 20 bars each, two bars per rhythm. 100% speed is 80 bpm.
+const grid = p => [...p].flatMap((c, i) => c === 'x' ? [i / 4] : []), even = per => Array.from({ length: 4 * per }, (_, i) => i / per);
+const RHYTHMS = [                        // name, beats hit in one bar, spoken cue, and what to say when it goes wrong
+  ['Quarters', even(1), 'Quarters', 'Put each hit right on the click, so the click seems to disappear.'],
+  ['Eighths', even(2), 'Eighths', 'Count one and two and, and give the ands the same weight as the numbers.'],
+  ['Sixteenths', even(4), 'Sixteenths', 'Count one e and a. Stay loose and keep the strokes small.'],
+  ['Triplets, 3 per beat', even(3), 'Triplets', 'Say trip-a-let on every beat, and spread the three hits evenly.'],
+  ['Sextuplets, 6 per beat', even(6), 'Sextuplets', 'Think of two quick triplets per beat. Relax, and let the stick bounce.'],
+  ['Off-beats', grid('..x...x...x...x.'), 'Off beats. Play the ands', 'Say the number out loud with the click, then hit on the and.'],
+  ['Off-beat sixteenths', grid('.x.x.x.x.x.x.x.x'), 'Off beat sixteenths. Play the e and the a', 'Tap your foot on the beat, and place each hit just after your foot moves.'],
+  ['Syncopation 1: 3-3-2', grid('x..x..x.x..x..x.'), 'Syncopation one. Three, three, two', 'Count one two three, one two three, one two, in even sixteenths.'],
+  ['Syncopation 2: clave', grid('x..x..x...x.x...'), 'Syncopation two. Clave', 'Keep counting through the gaps. The rests matter as much as the hits.'],
+  ['Syncopation 3: busy', grid('x..xx.x..x.xx.x.'), 'Syncopation three', 'Slow it down and count every sixteenth, even the ones you skip.']];
 EX.drums.unshift((() => {
   const beat = 60 / 80, ev = [], marks = [], secs = []; let bar = 0;
   for (const id of ['snare', 'tom1', 'tom2', 'tom3', 'hat', 'crash', 'ride', 'kick']) {
     const lane = LANES.findIndex(l => l.id === id), a = bar * 4 * beat;
-    for (const [n, per] of [['Quarters', 1], ['Eighths', 2], ['Sixteenths', 4], ['Triplets, 3 per beat', 3], ['Sextuplets, 6 per beat', 6]]) { const t = bar++ * 4 * beat; marks.push({ s: t, n }); for (let i = 0; i < 4 * per; i++) ev.push({ s: t + i * beat / per, lane }); }
+    for (const [n, hits, cue, tip] of RHYTHMS) { marks.push({ s: bar * 4 * beat, n, cue, tip }); for (let r = 0; r < 2; r++, bar++) for (const h of hits) ev.push({ s: (bar * 4 + h) * beat, lane }); }
     secs.push({ n: LANES[lane].n, a, b: bar * 4 * beat });
   }
   return { n: 'Rhythm ladder', song: true, id: 'ladder', inst: 'drums', base: 80, ev, marks, secs, beats: Array.from({ length: bar * 4 }, (_, i) => i * beat), bar: 4, dur: bar * 4 * beat };
@@ -551,6 +563,8 @@ function slowed() {
   const y = stretch(mono(b).subarray(Math.floor(a * b.sampleRate), Math.floor(z * b.sampleRate)), b.sampleRate, k), o = ctx.createBuffer(1, Math.max(1, y.length), b.sampleRate); o.copyToChannel(Float32Array.from(y), 0); slowKey = key; return slowBuf = o;
 }
 const beatLen = () => { const e = ex(); if (!e.song) return 60 / $('bpm').value; const b = e.beats, i = Math.max(0, b.findIndex(x => x >= sect()[0] - .01)); return ((b[i + 1] ?? .5) - (b[i] ?? 0) || .5) * 100 / $('bpm').value; };
+const loopBars = () => { const e = ex(); if (e.song) { const [a, b] = sect(); return Math.max(1, e.beats.filter(x => x >= a - .01 && x < b - .01).length / (e.bar || 4)); } return (e.d ? Object.values(e.d)[0].length : e.c.split(' ').length) / e.per / 4; };
+const rounds = () => Math.max(1, Math.ceil($('reps').value / loopBars() - .01));
 const sect = () => { const e = ex(), v = $('sec').value; return !v || v === 'all' ? [0, e.dur] : v.split('_').map(Number); };
 const midiOf = (i, s, f) => INST[i].open[s - 1] + f;
 
@@ -561,7 +575,7 @@ function buildSong(t0, reps) {
     const o = t0 + r * L, at = s => o + (s - a) * k;
     for (const n of e.ev) { if (n.s < a - .02 || n.s >= b - .02) continue; if (n.lane != null) out.push({ t: at(n.s), v: LANES[n.lane].id, lane: n.lane, drum: true }); else { const ms = n.fr.map(([s, f]) => midiOf(S.inst, s, f)), i = ms.indexOf(Math.max(...ms)); out.push({ t: at(n.s), v: ms[i], lane: n.fr[i][0] - 1, fret: n.fr[i][1], fr: n.fr, any: n.fr.length > 1 }); } }
     for (const x of e.beats) if (x >= a - .01 && x < b - .01) bt.push(at(x));
-    for (const q of e.marks || []) if (q.s >= a - .01 && q.s < b - .01) marks.push({ t: at(q.s), n: q.n });
+    for (const q of e.marks || []) if (q.s >= a - .01 && q.s < b - .01) marks.push({ ...q, t: at(q.s) });
     for (const [s, l, m] of e.band || []) if (s >= a - .01 && s < b - .01) band.push([at(s), Math.min(1.5, l * k), m]);
   }
   let gap = 9, last = -9; for (const n of out) { if (n.t - last > .03) { gap = Math.min(gap, n.t - last); last = n.t; } }
@@ -706,7 +720,7 @@ let run = null, live = [], flash = {};
 const TIGHT = .025, WIN = .12;
 async function start(kind) {
   stop(); await audio();
-  const slow = ex().song && S.rec && recs[ex().id] ? slowed() : null, beat = beatLen(), t0 = ctx.currentTime + .25 + 4 * beat, ch = build(t0, +$('reps').value);
+  const slow = ex().song && S.rec && recs[ex().id] ? slowed() : null, beat = beatLen(), t0 = ctx.currentTime + .25 + 4 * beat, ch = build(t0, rounds());
   run = { kind, ...ch, t0, beat, next: 0, nb: -4, nx: 0, extra: 0, src: [], win: Math.min(WIN, ch.gap * .48), lat: kind === 'demo' ? 0 : (S.lat[S.inst] || 0) };
   if (kind === 'demo') ch.notes.forEach((n, i) => { n.demo = n.t + (Math.random() + Math.random() - 1) * .045 + .006; n.skip = i % 13 === 12; });
   if (slow) for (let q = 0; q < ch.reps; q++) { const s = ctx.createBufferSource(); s.buffer = slow; s.connect(master); s.start(t0 + q * ch.L); run.src.push(s); }
@@ -716,7 +730,7 @@ async function start(kind) {
 }
 let coachT = 0;
 function stop() {
-  if (coachT) { clearTimeout(coachT); coachT = 0; $('play').textContent = 'Play'; }
+  hush(); if (coachT) { clearTimeout(coachT); coachT = 0; $('play').textContent = 'Play'; }
   if (!run) return; run.src.forEach(s => { try { s.stop(); } catch {} });
   if (run.kind === 'lat') $('lat').textContent = 'Start clicks';
   run = null; $('play').textContent = 'Play'; $('demo').disabled = false; say('Ready when you are', '');
@@ -736,10 +750,11 @@ function hit(t, v) {
 function tick() {                        // schedule sound a little ahead, and mark misses
   if (!ctx) return;
   clockOff = Math.max(clockOff - .00002, ctx.currentTime - performance.now() / 1000);
-  if (!run) return;
+  if (!run) return; if (ctx.state !== 'running') ctx.resume();
   const now = ctx.currentTime, ahead = now + .15;
   for (let b = run.bt(run.nb); b < ahead && b < run.end - .01; b = run.bt(++run.nb)) if (S.click || run.nb < 0 || run.kind === 'lat') run.src.push(tone(Math.max(now, b), (run.nb < 0 ? run.nb % 4 : run.nb % run.bar) ? 1100 : 1600, .04, .35));
   if (run.kind === 'lat') { if (now > run.end + .5) latDone(); return; }
+  if (S.voice && run.kind === 'play' && run.marks) { run.mk ??= 1; const q = run.marks[run.mk]; if (q && now > q.t - 1.9 * run.beat) { run.mk++; if (q.cue) speak(q.cue); } }
   if (run.useBand) for (; run.nx < run.band.length && run.band[run.nx][0] < ahead; run.nx++) { const [t, l, m] = run.band[run.nx], at = Math.max(now, t); if (m < 0) { const d = LANES.find(q => q.m.includes(-m)); if (d) run.src.push(hitSound(d.id, at, .25)); } else run.src.push(tone(at, hz(m), Math.max(.15, l), .1, 'triangle')); }
   for (; run.next < run.notes.length && run.notes[run.next].t - .1 < ahead; run.next++) {
     const n = run.notes[run.next], dur = Math.max(.12, Math.min(.6, (run.notes.slice(run.next).find(x => x.t > n.t)?.t ?? n.t + .6) - n.t - .02));
@@ -761,11 +776,12 @@ function finish() {
   const bad = {}; N.forEach(n => { if (n.state === 'wrong' || n.state === 'miss') { const k = n.drum ? LANES[n.lane].n : `${n.any ? 'chord at ' : ''}${noteName(n.v)} (string ${n.lane + 1}, fret ${n.fret})`; bad[k] = (bad[k] || 0) + 1; } });
   const worst = Object.entries(bad).sort((a, b) => b[1] - a[1])[0], prev = S.last[key];
   let tip = !good.length ? 'Check that your input is connected and the level moves, then try again.' : worst && worst[1] > 1 ? `Most trouble: ${worst[0]}, ${worst[1]} times.` : pct >= 90 && sd < 25 ? 'Solid. Try it a little faster.' : sd >= 25 ? 'Your spacing varies. Slow down until the dots bunch together.' : 'Good round. Go again at this tempo.';
+  const rv = review(r); if (rv && good.length && r.kind !== 'demo') tip = rv.text; const spoken = tip;
   if (r.kind === 'demo') tip = 'That was the demo player, with timing errors and skipped notes added on purpose.'; else { if (prev) tip += ` Last time: ${prev.pct}% at ${prev.bpm}${unit()}.`; S.last[key] = { pct, bpm: +$('bpm').value }; store(); }
   $('rp').textContent = tip;
   $('nums').innerHTML = [[pct + '%', 'notes hit'], [tight + '%', 'within 25 ms'], ['±' + Math.round(sd) + ' ms', 'spread'], [wrong, 'wrong'], [miss, 'missed'], [r.extra, 'extra']].map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join('');
   live = good; drawStrip(); say('Round done', `${pct}% hit`);
-  if (S.coach && r.kind === 'play') coach(pct, tight);
+  if (r.kind === 'play') S.coach ? coach(pct, tight, spoken) : speak(`${pct}% hit. ${spoken}`);
 }
 function drawStrip() {
   const el = $('strip'), W = el.clientWidth || 300, H = 150, x = v => W / 2 + v / 120 * (W / 2 - 10), col = {};
@@ -775,8 +791,33 @@ function drawStrip() {
   el.innerHTML = s;
 }
 
+// The coach's voice, using the voices already on the device
+const talk = window.speechSynthesis; let speakId = 0;
+const odd = /bells|boing|bubbles|cellos|wobble|zarvox|trinoids|whisper|organ|jester|superstar|bad news|good news|albert|fred|junior|kathy|ralph|bahh|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
+const voices = () => (talk?.getVoices() || []).filter(v => /^en/i.test(v.lang) && !odd.test(v.name)).map(v => ({ v, q: (/premium/i.test(v.name + v.voiceURI) ? 6 : 0) + (/enhanced|natural|neural/i.test(v.name + v.voiceURI) ? 4 : 0) + (/siri|google us|\bava\b|zoe|evan|\bnathan\b|samantha|\ballison\b/i.test(v.name) ? 2 : 0) + (/en.US/i.test(v.lang) ? 1 : 0) - (/compact/i.test(v.voiceURI) ? 1 : 0) })).sort((a, b) => b.q - a.q).map(x => x.v);
+function voiceList() { const l = voices(); $('vox').replaceChildren(...l.map(v => new Option(v.name.replace(/\s*\(.*?English.*?\)/i, ''), v.voiceURI))); if (l.some(v => v.voiceURI === S.vox)) $('vox').value = S.vox; $('vox').hidden = !S.voice || l.length < 2; $('voice').hidden = !talk; }
+if (talk) { talk.addEventListener?.('voiceschanged', voiceList); setTimeout(voiceList, 600); }
+const hush = () => { speakId++; talk?.cancel(); };
+function speak(text) {                   // resolves when it has finished talking, or after a sensible limit
+  if (!talk || !S.voice || !text) return Promise.resolve(); hush(); const id = speakId;
+  return new Promise(done => {
+    const u = new SpeechSynthesisUtterance(text.replace(/(\d+) bpm/g, '$1 beats per minute').replace(/(\d+) ms/g, '$1 milliseconds').replace(/%/g, ' percent')), v = voices(); u.voice = v.find(x => x.voiceURI === S.vox) || v[0] || null; if (u.voice) u.lang = u.voice.lang; u.rate = 1.02;
+    const end = () => { clearTimeout(lim); done(id === speakId); }, lim = setTimeout(end, 2500 + text.length * 95); u.onend = u.onerror = end; talk.speak(u);
+  });
+}
+const unlock = () => { if (talk && S.voice) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talk.speak(u); } }; // phones only allow speech that a tap started
+// Which rhythm needs work, and a tip for it
+function review(r) {
+  if (!r.marks?.length) return null; const by = {}; let k = 0;
+  for (const n of r.notes) { while (k + 1 < r.marks.length && r.marks[k + 1].t <= n.t + .005) k++; const m = r.marks[k]; (by[m.n] ||= { m, a: [] }).a.push(n); }
+  const L = Object.values(by).map(({ m, a }) => { const g = a.filter(n => ['ok', 'early', 'late'].includes(n.state)).map(n => n.dt * 1000), mean = g.reduce((x, y) => x + y, 0) / (g.length || 1), sd = Math.sqrt(g.reduce((x, y) => x + (y - mean) ** 2, 0) / (g.length || 1)), hit = g.length / a.length; return { m, hit, mean, sd, bad: (1 - hit) * 100 + Math.max(0, Math.abs(mean) - 12) * 1.2 + Math.max(0, sd - 15) }; }).sort((a, b) => b.bad - a.bad), w = L[0], nm = w.m.n.split(/[:,]/)[0], verb = /s$/.test(nm) && !/^Sync/.test(nm) ? 'were' : 'was';
+  if (w.bad < 6) return { text: 'Every rhythm was solid, right through.', clean: true };
+  const why = w.hit < .85 ? `you hit ${Math.round(w.hit * 100)}%` : Math.abs(w.mean) > 14 ? `you ${w.mean < 0 ? 'rushed' : 'dragged'} by ${Math.round(Math.abs(w.mean))} ms` : 'the spacing was uneven';
+  return { text: `${nm} ${verb} your weakest: ${why}. ${w.m.tip}` };
+}
+
 // Coach: speed up when it's clean, ease off when it isn't, then move to the next section.
-function coach(pct, tight) {
+function coach(pct, tight, tip = '') {
   const e = ex(), v = +$('bpm').value, full = e.song ? 100 : Math.round(e.bpm * 1.25), step = e.song ? 10 : 5, sec = $('sec'); let msg, go = true;
   if (pct >= 90 && tight >= 40) {
     if (v < full) { speed(Math.min(full, v + step)); msg = 'Clean. Up to ' + $('bpmv').textContent; }
@@ -785,8 +826,8 @@ function coach(pct, tight) {
   } else if (pct < 70 && v > 40) { speed(Math.max(40, v - step)); msg = 'Easing off to ' + $('bpmv').textContent; }
   else msg = 'Same speed again';
   if (pct === 0) { msg = 'Nothing heard, so coach has paused'; go = false; }
-  say(msg, go ? `${pct}% hit. Starting again in 3 seconds` : `${pct}% hit`);
-  if (go) { $('play').textContent = 'Stop'; coachT = setTimeout(() => { coachT = 0; start('play'); }, 3000); }
+  say(msg, go ? `${pct}% hit. Next round starts shortly` : `${pct}% hit`);
+  if (go) { $('play').textContent = 'Stop'; const id = coachT = setTimeout(() => {}, 1e8), wait = new Promise(r => setTimeout(r, 3000)); Promise.all([speak(`${pct}% hit. ${tip} ${msg}.`), wait]).then(() => { if (coachT === id) { clearTimeout(id); coachT = 0; start('play'); } }); } else speak(`${pct ? pct + '% hit. ' + tip : ''} ${msg}.`);
 }
 
 // ---------- Highway ----------
@@ -885,7 +926,7 @@ function marks() {
 function show() {
   const d = drums(); document.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === S.inst));
   if (!list()[S.ex[S.inst] || 0]) S.ex[S.inst] = 0; $('ex').replaceChildren(...list().map((e, i) => new Option(e.n, i))); $('ex').value = S.ex[S.inst] || 0; pickSong();
-  tempo(S.bpm[S.inst] || (ex().song ? 70 : ex().bpm)); for (const k of ['band', 'rec', 'coach']) $(k).setAttribute('aria-pressed', S[k]); $('scanBtn').hidden = d; $('sheetBox').hidden = true; $('clef').value = S.inst === 'bass' ? 'bass' : 'treble'; $('click').setAttribute('aria-pressed', S.click); $('guide').setAttribute('aria-pressed', S.guide);
+  tempo(S.bpm[S.inst] || (ex().song ? 70 : ex().bpm)); for (const k of ['band', 'rec', 'coach', 'voice']) $(k).setAttribute('aria-pressed', S[k]); $('scanBtn').hidden = d; $('sheetBox').hidden = true; $('clef').value = S.inst === 'bass' ? 'bass' : 'treble'; $('click').setAttribute('aria-pressed', S.click); $('guide').setAttribute('aria-pressed', S.guide);
   $('sh').textContent = d ? 'Set up your kit' : 'Set up your ' + S.inst; $('teach').hidden = d; $('padsBox').hidden = !d; $('monBox').hidden = !d; $('mw').hidden = !d || !!navigator.requestMIDIAccess || self !== top || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 1; $('heard').hidden = true;
   $('cHelp').textContent = d ? 'Connect the drum module by USB or Bluetooth MIDI. With no kit, use keys F, J, B, K, I, U, Y and H, or tap the lane names.' : 'Use a USB audio interface, or an amp with a USB output. Wear headphones, so the click stays out of the signal.';
   $('meter').hidden = d || !connected[S.inst]; $('dev').hidden = true; $('conn').textContent = !d && connected[S.inst] ? 'Disconnect' : 'Connect'; $('cStat').textContent = connected[S.inst] ? 'Connected.' : ''; marks();
@@ -901,12 +942,14 @@ function pickSong() {                    // sections and buttons for the chosen 
 }
 document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (lesson) teachEnd(true); stop(); S.inst = b.dataset.i; store(); show(); });
 $('setupBtn').onclick = () => $('setup').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-$('play').onclick = () => { if (run || coachT) { stop(); say('Ready when you are', ''); return; } if (lesson) teachEnd(true); if (!connected[S.inst] && !drums()) { say('Connect your ' + S.inst + ' first', 'Use Set up below, or watch the demo.'); return; } start('play'); };
+$('play').onclick = () => { unlock(); if (run || coachT) { stop(); say('Ready when you are', ''); return; } if (lesson) teachEnd(true); if (!connected[S.inst] && !drums()) { say('Connect your ' + S.inst + ' first', 'Use Set up below, or watch the demo.'); return; } start('play'); };
 $('demo').onclick = () => { if (lesson) teachEnd(true); start('demo'); };
 $('ex').onchange = e => { stop(); S.ex[S.inst] = +e.target.value; delete S.bpm[S.inst]; pickSong(); tempo(ex().song ? 70 : ex().bpm); $('partL').hidden = true; store(); };
 $('sec').onchange = stop;
 $('bpm').oninput = e => { stop(); S.bpm[S.inst] = +e.target.value; tempo(e.target.value); store(); };
 $('reps').onchange = stop;
+$('voice').onclick = () => { S.voice = !S.voice; $('voice').setAttribute('aria-pressed', S.voice); store(); voiceList(); S.voice ? speak('Voice on. I will call out each rhythm and give you a tip after every round.') : hush(); };
+$('vox').onchange = e => { S.vox = e.target.value; store(); speak('This is how I sound.'); };
 for (const k of ['click', 'guide', 'band', 'rec', 'coach']) $(k).onclick = () => { S[k] = !S[k]; $(k).setAttribute('aria-pressed', S[k]); store(); };
 $('conn').onclick = () => !drums() && connected[S.inst] ? (stop(), disconnect()) : connect(); $('mw').onclick = () => location.href = 'midiweb://open-url?url=' + encodeURIComponent(location.href.split('#')[0]) + '&fullscreen=1';
 $('dev').onchange = e => connect(e.target.value);
@@ -1015,6 +1058,6 @@ $('mk').onclick = () => {
 };
 
 show(); draw();
-window.pocketDebug = { get run() { return run; }, coach, hit, ex, parseBle, takeToMidi, now: () => ctx.currentTime };
+window.pocketDebug = { get run() { return run; }, coach, hit, ex, parseBle, takeToMidi, now: () => ctx.currentTime, bars: () => rounds() * loopBars() };
 }
 </script></body></html>
