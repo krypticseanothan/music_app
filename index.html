@@ -503,7 +503,8 @@ const store = () => { try { localStorage.pocket = JSON.stringify(S); } catch {} 
 // Drum lanes, keys and the General MIDI notes most kits send
 const LANES = [
   { id: 'crash', n: 'Crash', k: 'I', m: [49, 57, 55, 52] }, { id: 'ride', n: 'Ride', k: 'K', m: [51, 59, 53] },
-  { id: 'hat', n: 'Hi-hat', k: 'F', m: [42, 44, 46, 22, 26, 23, 21] }, { id: 'tom', n: 'Toms', k: 'U', m: [48, 50, 47, 45, 43, 41, 58, 39] },
+  { id: 'hat', n: 'Hi-hat', k: 'F', m: [42, 44, 46, 22, 26, 23, 21] }, { id: 'tom1', n: 'Tom 1', k: 'U', m: [48, 50] },
+  { id: 'tom2', n: 'Tom 2', k: 'Y', m: [45, 47] }, { id: 'tom3', n: 'Tom 3', k: 'H', m: [43, 58, 41, 39] },
   { id: 'snare', n: 'Snare', k: 'J', m: [38, 40, 37] }, { id: 'kick', n: 'Kick', k: 'B', m: [36, 35] }];
 // String charts: "string:fret" per step, "." is a rest. Drum charts: x marks a hit.
 const EX = {
@@ -524,8 +525,22 @@ const EX = {
   { n: 'Pushed kick', bpm: 85, per: 2, d: { hat: 'xxxxxxxx', snare: '..x...x.', kick: 'x..xx...' } },
   { n: 'Shuffle', bpm: 85, per: 3, d: { ride: 'x.xx.xx.xx.x', snare: '...x.....x..', kick: 'x.....x.....' } },
   { n: 'Sixteenth hats', bpm: 65, per: 4, d: { hat: 'xxxxxxxxxxxxxxxx', snare: '....x.......x...', kick: 'x.....x.x.......' } },
-  { n: 'Beat with a fill', bpm: 80, per: 2, d: { crash: 'x...............', hat: '.xxxxxxxxxxx....', snare: '..x...x...x.xx..', tom: '..............xx', kick: 'x...x...x.......' } }]
+  { n: 'Beat with a fill', bpm: 80, per: 2, d: { crash: 'x...............', hat: '.xxxxxxxxxxx....', snare: '..x...x...x.xx..', tom1: '..............x.', tom3: '...............x', kick: 'x...x...x.......' } }]
 };
+// Rhythm ladder: all eight pieces in turn, one bar of each note value. 100% speed is 80 bpm.
+EX.drums.unshift((() => {
+  const beat = 60 / 80, ev = [], marks = [], secs = []; let bar = 0;
+  for (const id of ['snare', 'tom1', 'tom2', 'tom3', 'hat', 'crash', 'ride', 'kick']) {
+    const lane = LANES.findIndex(l => l.id === id), a = bar * 4 * beat;
+    for (const [n, per] of [['Quarters', 1], ['Eighths', 2], ['Sixteenths', 4], ['Triplets, 3 per beat', 3], ['Sextuplets, 6 per beat', 6]]) { const t = bar++ * 4 * beat; marks.push({ s: t, n }); for (let i = 0; i < 4 * per; i++) ev.push({ s: t + i * beat / per, lane }); }
+    secs.push({ n: LANES[lane].n, a, b: bar * 4 * beat });
+  }
+  return { n: 'Rhythm ladder', song: true, id: 'ladder', inst: 'drums', base: 80, ev, marks, secs, beats: Array.from({ length: bar * 4 }, (_, i) => i * beat), bar: 4, dur: bar * 4 * beat };
+})());
+if (!S.v) {                              // older saves had one lane for all toms
+  for (const o of S.songs) if (o.inst === 'drums') for (const e of o.ev) e.lane = e.lane > 3 ? e.lane + 2 : e.lane;
+  for (const k in S.map) if (S.map[k] === 'tom') S.map[k] = 'tom1'; S.v = 1; delete S.ex.drums; delete S.bpm.drums; store();
+}
 const drums = () => S.inst === 'drums';
 const list = () => [...EX[S.inst], ...S.songs.filter(x => x.inst === S.inst)];
 const ex = () => list()[S.ex[S.inst] || 0] || list()[0];
@@ -540,16 +555,18 @@ const sect = () => { const e = ex(), v = $('sec').value; return !v || v === 'all
 const midiOf = (i, s, f) => INST[i].open[s - 1] + f;
 
 function buildSong(t0, reps) {
-  const e = ex(), k = 100 / $('bpm').value, [a, b] = sect(), L = (b - a) * k, out = [], bt = [], band = [];
+  const e = ex(), k = 100 / $('bpm').value, [a, b] = sect(), L = (b - a) * k, out = [], bt = [], band = [], marks = [];
   const put = (arr, s) => { for (let r = 0; r < reps; r++) arr.push(t0 + r * L + (s - a) * k); };
   for (let r = 0; r < reps; r++) {
     const o = t0 + r * L, at = s => o + (s - a) * k;
     for (const n of e.ev) { if (n.s < a - .02 || n.s >= b - .02) continue; if (n.lane != null) out.push({ t: at(n.s), v: LANES[n.lane].id, lane: n.lane, drum: true }); else { const ms = n.fr.map(([s, f]) => midiOf(S.inst, s, f)), i = ms.indexOf(Math.max(...ms)); out.push({ t: at(n.s), v: ms[i], lane: n.fr[i][0] - 1, fret: n.fr[i][1], fr: n.fr, any: n.fr.length > 1 }); } }
     for (const x of e.beats) if (x >= a - .01 && x < b - .01) bt.push(at(x));
+    for (const q of e.marks || []) if (q.s >= a - .01 && q.s < b - .01) marks.push({ t: at(q.s), n: q.n });
     for (const [s, l, m] of e.band || []) if (s >= a - .01 && s < b - .01) band.push([at(s), Math.min(1.5, l * k), m]);
   }
   let gap = 9, last = -9; for (const n of out) { if (n.t - last > .03) { gap = Math.min(gap, n.t - last); last = n.t; } }
-  const beat = beatLen(); return { notes: out, end: t0 + reps * L, gap: Math.max(.13, gap), beat, bar: e.bar || 4, band, bt: i => i < 0 ? t0 + i * beat : bt[i] ?? Infinity, a, b, L, reps };
+  const nextIn = {}; for (let i = out.length - 1; i >= 0; i--) { const n = out[i]; n.g = Math.min((nextIn[n.lane] ?? 9e9) - n.t, 1); nextIn[n.lane] = n.t; }
+  const beat = beatLen(); return { notes: out, end: t0 + reps * L, gap: Math.max(.13, gap), beat, bar: e.bar || 4, band, marks, bt: i => i < 0 ? t0 + i * beat : bt[i] ?? Infinity, a, b, L, reps };
 }
 function build(t0, reps) {               // chart with times in seconds
   if (ex().song) return buildSong(t0, reps);
@@ -590,7 +607,7 @@ function tone(at, f, dur, vol, type = 'square') {
 }
 function hitSound(id, at, vol = .5) {
   if (id === 'kick') { const o = tone(at, 130, .22, vol * 1.6, 'sine'); o.frequency.exponentialRampToValueAtTime(42, at + .12); return o; }
-  if (id === 'tom') { const o = tone(at, 190, .25, vol, 'sine'); o.frequency.exponentialRampToValueAtTime(90, at + .2); return o; }
+  if (id.startsWith('tom')) { const f = [210, 160, 115][id[3] - 1], o = tone(at, f, .25, vol, 'sine'); o.frequency.exponentialRampToValueAtTime(f / 2, at + .2); return o; }
   const len = { snare: .16, hat: .05, ride: .3, crash: .8 }[id], b = ctx.createBuffer(1, len * ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-5 * i / d.length);
   const s = ctx.createBufferSource(), q = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; q.type = 'highpass'; q.frequency.value = id === 'snare' ? 1200 : 6500; g.gain.value = vol * (id === 'snare' ? 1 : .5);
@@ -694,6 +711,7 @@ async function start(kind) {
   if (kind === 'demo') ch.notes.forEach((n, i) => { n.demo = n.t + (Math.random() + Math.random() - 1) * .045 + .006; n.skip = i % 13 === 12; });
   if (slow) for (let q = 0; q < ch.reps; q++) { const s = ctx.createBufferSource(); s.buffer = slow; s.connect(master); s.start(t0 + q * ch.L); run.src.push(s); }
   else if (S.band) run.useBand = true;
+  if ($('stage').getBoundingClientRect().top < -4 || innerHeight < $('hw').getBoundingClientRect().bottom) $('stage').scrollIntoView();
   $('play').textContent = 'Stop'; $('demo').disabled = true; $('strip').replaceChildren(); $('nums').replaceChildren();
 }
 let coachT = 0;
@@ -777,12 +795,13 @@ const fit = new ResizeObserver(() => { const r = devicePixelRatio || 1; W = cv.c
 const lanes = () => drums() ? LANES.length : INST[S.inst].open.length, laneY = i => H * (i + .5) / lanes();
 function draw() {
   requestAnimationFrame(draw); if (!W) return;
-  const n = lanes(), lx = Math.max(92, Math.min(W * .2, 200)), pps = Math.max(110, Math.min(230, W * .2)) * (.75 / beatLen()) * (W < 600 ? .9 : 1), t = performance.now();
+  const n = lanes(), lx = Math.max(92, Math.min(W * .2, 200)), pps = Math.max(110, Math.min(230, W * .2)) * (.75 / beatLen()) * (ex().base ? 1.7 : 1) * (W < 600 ? .9 : 1), t = performance.now();
   g.fillStyle = C.ox; g.fillRect(0, 0, W, H);
   const now = run ? ctx.currentTime - (ctx.outputLatency || 0) : 0, base = run && run.kind !== 'lat' ? run : { ...preview(), t0: 0, nb: 0 };
   const X = v => lx + (v - now) * pps;
   if (run?.kind !== 'lat') for (let b = Math.max(-4, base.nb - 12); b < base.nb + 60; b++) { const x = X(base.bt(b)); if (x > W) break; if (x < lx) continue; g.fillStyle = b % base.bar ? 'rgba(246,184,195,.1)' : 'rgba(246,184,195,.34)'; g.fillRect(x, 0, 2, H); }
   for (let i = 0; i < n; i++) { const y = laneY(i); g.fillStyle = C.pink; g.globalAlpha = drums() ? .25 : .55; const th = drums() ? 2 : 1 + i * (S.inst === 'bass' ? 1.1 : .6); g.fillRect(0, y - th / 2, W, th); g.globalAlpha = 1; }
+  if (run?.kind !== 'lat') { g.textBaseline = 'top'; g.textAlign = 'left'; g.font = '600 15px Gabarito,system-ui'; g.fillStyle = C.pale; const ms = base.marks || []; ms.forEach((q, i) => { const x = X(q.t), nx = ms[i + 1] ? X(ms[i + 1].t) : 1e9; if (x > W || nx < lx) return; const at = Math.min(Math.max(x, lx) + 6, nx - g.measureText(q.n).width - 8); g.fillText(q.n, at, 3); }); }
   g.textBaseline = 'middle'; g.textAlign = 'center';
   const R = Math.min(20, H / n * .4);
   if (run?.kind !== 'lat') for (const q of base.notes) {
@@ -792,7 +811,7 @@ function draw() {
     const r = R * (st && st !== 'miss' ? 1 + Math.min(.5, age * 1.5) : 1);
     g.fillStyle = !st ? C.pink : { ok: C.ok, early: C.early, late: C.late, wrong: C.red, miss: C.deep }[st];
     const col = g.fillStyle; for (const [sn, fv] of q.fr || [[q.lane + 1, q.fret]]) { const y = laneY(sn - 1); g.fillStyle = col;
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.beginPath(); if (q.drum && q.g) { const hw = Math.max(3, Math.min(r, q.g * pps * .38)); g.roundRect(x - hw, y - r, hw * 2, r * 2, Math.min(hw, 8)); } else g.arc(x, y, r, 0, 7); g.fill();
     if (st === 'miss') { g.strokeStyle = C.pink; g.lineWidth = 2; g.stroke(); }
     if (!q.drum) { g.fillStyle = st === 'miss' || st === 'wrong' ? C.pale : C.ox; g.font = `800 ${Math.round(R * 1.05)}px Gabarito,system-ui`; g.fillText(fv, x, y + 1); } }
     g.globalAlpha = 1;
@@ -868,15 +887,15 @@ function show() {
   if (!list()[S.ex[S.inst] || 0]) S.ex[S.inst] = 0; $('ex').replaceChildren(...list().map((e, i) => new Option(e.n, i))); $('ex').value = S.ex[S.inst] || 0; pickSong();
   tempo(S.bpm[S.inst] || (ex().song ? 70 : ex().bpm)); for (const k of ['band', 'rec', 'coach']) $(k).setAttribute('aria-pressed', S[k]); $('scanBtn').hidden = d; $('sheetBox').hidden = true; $('clef').value = S.inst === 'bass' ? 'bass' : 'treble'; $('click').setAttribute('aria-pressed', S.click); $('guide').setAttribute('aria-pressed', S.guide);
   $('sh').textContent = d ? 'Set up your kit' : 'Set up your ' + S.inst; $('teach').hidden = d; $('padsBox').hidden = !d; $('monBox').hidden = !d; $('mw').hidden = !d || !!navigator.requestMIDIAccess || self !== top || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 1; $('heard').hidden = true;
-  $('cHelp').textContent = d ? 'Connect the drum module by USB or Bluetooth MIDI. With no kit, use keys F, J, B, K, U and I, or tap the lane names.' : 'Use a USB audio interface, or an amp with a USB output. Wear headphones, so the click stays out of the signal.';
+  $('cHelp').textContent = d ? 'Connect the drum module by USB or Bluetooth MIDI. With no kit, use keys F, J, B, K, I, U, Y and H, or tap the lane names.' : 'Use a USB audio interface, or an amp with a USB output. Wear headphones, so the click stays out of the signal.';
   $('meter').hidden = d || !connected[S.inst]; $('dev').hidden = true; $('conn').textContent = !d && connected[S.inst] ? 'Disconnect' : 'Connect'; $('cStat').textContent = connected[S.inst] ? 'Connected.' : ''; marks();
 }
 const unit = () => ex().song ? '% speed' : ' bpm';
-const tempo = v => { const m = ex().song; $('bpm').min = 40; $('bpm').max = m ? 120 : 180; $('bpm').step = m ? 5 : 1; $('bpm').value = v; $('bpmv').textContent = $('bpm').value + unit(); };
+const tempo = v => { const m = ex().song; $('bpm').min = 40; $('bpm').max = m ? 120 : 180; $('bpm').step = m ? 5 : 1; $('bpm').value = v; $('bpmv').textContent = ex().base ? Math.round($('bpm').value * ex().base / 100) + ' bpm' : $('bpm').value + unit(); };
 const speed = v => { S.bpm[S.inst] = v; tempo(v); store(); };
 function pickSong() {                    // sections and buttons for the chosen track
-  const e = ex(), sec = $('sec'); sec.hidden = !e.song; $('band').hidden = !e.band?.length; $('rec').hidden = !recs[e.id]; $('recBtn').hidden = !e.song || drums() || e.id[0] === 's' || (e.id[0] === 'a' && !!recs[e.id]); $('recBtn').textContent = e.id?.[0] === 'a' ? 'Add the recording again' : 'Match to a recording'; $('rmBtn').hidden = !e.song;
-  sec.replaceChildren(); if (!e.song) return; const n = 4 * (e.bar || 4), b = e.beats;
+  const e = ex(), sec = $('sec'); sec.hidden = !e.song; $('band').hidden = !e.band?.length; $('rec').hidden = !recs[e.id]; $('recBtn').hidden = !e.song || drums() || e.id[0] === 's' || (e.id[0] === 'a' && !!recs[e.id]); $('recBtn').textContent = e.id?.[0] === 'a' ? 'Add the recording again' : 'Match to a recording'; $('rmBtn').hidden = !S.songs.includes(e);
+  sec.replaceChildren(); if (!e.song) return; if (e.secs) { sec.append(...e.secs.map(q => new Option(q.n, q.a + '_' + q.b)), new Option('Every piece', 'all')); return; } const n = 4 * (e.bar || 4), b = e.beats;
   for (let i = 0; i < b.length; i += n) { const z = b[i + n] ?? e.dur; if (e.ev.some(q => q.s >= b[i] - .02 && q.s < z - .02)) sec.append(new Option(`Bars ${i / e.bar + 1} to ${Math.min(i / e.bar + 4, Math.ceil(b.length / e.bar))}`, b[i] + '_' + z)); }
   sec.append(new Option('Whole part', 'all'));
 }
@@ -898,7 +917,7 @@ $('mRec').onclick = () => {
 };
 $('lat').onclick = latStart; $('learn').onclick = teach; $('skip').onclick = () => { lesson.i++; ask(); }; $('save').onclick = exportRec;
 $('pads').append(...LANES.map(l => { const b = document.createElement('button'); b.textContent = l.n; b.onclick = () => { padLearn = l.id; $('pStat').textContent = `Hit the pad for ${l.n} now.`; }; return b; }));
-cv.addEventListener('pointerdown', e => { if (drums()) tapLane(LANES[Math.min(5, Math.floor(e.offsetY / H * 6))].id, e.timeStamp); });
+cv.addEventListener('pointerdown', e => { if (drums()) tapLane(LANES[Math.min(LANES.length - 1, Math.floor(e.offsetY / H * LANES.length))].id, e.timeStamp); });
 addEventListener('keydown', e => {
   if (e.repeat || e.metaKey || e.ctrlKey || /SELECT|INPUT/.test(e.target.tagName)) return;
   const l = drums() && LANES.find(l => l.k === e.key.toUpperCase()); if (l) return tapLane(l.id, e.timeStamp);
@@ -996,6 +1015,6 @@ $('mk').onclick = () => {
 };
 
 show(); draw();
-window.pocketDebug = { get run() { return run; }, coach, hit, ex, parseBle, takeToMidi };
+window.pocketDebug = { get run() { return run; }, coach, hit, ex, parseBle, takeToMidi, now: () => ctx.currentTime };
 }
 </script></body></html>
