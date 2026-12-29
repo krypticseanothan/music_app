@@ -53,13 +53,13 @@ input[type=range]{accent-color:var(--red);height:46px}
 #res{padding-block:22px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;border-top:1px solid var(--line)}
 #res h2{font-size:24px}#res p{max-width:52ch;margin-top:6px;color:var(--mute)}
 #strip{display:block;width:100%;height:150px}.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:14px 12px;margin-top:14px}.nums span{font-size:14px;color:var(--mute)}.nums b{display:block;font-size:24px;font-weight:600;color:var(--pale);letter-spacing:-.02em;line-height:1.2}
-#crit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-bottom:20px}#crit:empty{display:none}#crit div>p{display:flex;justify-content:space-between;margin:0;color:var(--pale);max-width:none}#crit b{font-weight:600}#crit i{display:block;height:6px;border-radius:3px;background:var(--raise);margin:6px 0 5px;overflow:hidden}#crit u{display:block;height:100%;border-radius:3px;background:var(--pink)}#crit small{font-size:14px;color:var(--mute);line-height:1.3;display:block}
+#crit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-bottom:20px}#crit:empty,#split:empty{display:none}#split{background:var(--deep);border-radius:16px;padding:6px 16px 10px;margin-bottom:22px}#split table{width:100%;border-collapse:collapse;table-layout:fixed}#split th{font-weight:500;text-align:left;font-size:15px;color:var(--mute);padding:8px 8px 8px 0}#split tbody tr{border-top:1px solid var(--line)}#split td{padding:8px 0;vertical-align:top}#split td b{display:block;font-size:20px;font-weight:600;line-height:1.2}#split td small{font-size:14px;color:var(--mute)}#split .weak b{color:var(--red)}#crit div>p{display:flex;justify-content:space-between;margin:0;color:var(--pale);max-width:none}#crit b{font-weight:600}#crit i{display:block;height:6px;border-radius:3px;background:var(--raise);margin:6px 0 5px;overflow:hidden}#crit u{display:block;height:100%;border-radius:3px;background:var(--pink)}#crit small{font-size:14px;color:var(--mute);line-height:1.3;display:block}
 #iq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center;padding-block:14px;border-top:1px solid var(--line)}#iqn{font-size:42px;font-weight:600;letter-spacing:-.04em;line-height:1;grid-row:span 2}#iql{font-weight:600;font-size:18px;line-height:1.2}#iqs{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}#iqp{grid-column:1/-1;height:6px;border-radius:3px;background:var(--raise);overflow:hidden;margin-top:8px}#iqb{display:block;height:100%;border-radius:3px;background:var(--red);transition:width .6s}
 @media(max-width:760px){#res{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="w"><div id="iq" hidden><span id="iqn"></span><span id="iql"></span><span id="iqs"><span id="iqt"></span><span id="iqx"></span></span><span id="iqp"><i id="iqb"></i></span></div></div>
 <section id="res" class="w"><div><h2 id="rt">Your timing shows up here</h2><p id="rp">Play a round to get your score. Only your best half counts for timing. In the chart, each dot is one note: left is early, right is late, and grey ones are ignored.</p></div>
- <div><div id="crit"></div><svg id="strip" role="img" aria-label="Timing of each note"></svg><div class="nums" id="nums"></div></div></section>
+ <div><div id="crit"></div><div id="split"></div><svg id="strip" role="img" aria-label="Timing of each note"></svg><div class="nums" id="nums"></div></div></section>
 </main>
 
 <style>
@@ -593,12 +593,13 @@ const rounds = () => Math.max(1, Math.ceil($('reps').value / loopBars() - .01));
 const sect = () => { const e = ex(), v = $('sec').value; return !v || v === 'all' ? [0, e.dur] : v.split('_').map(Number); };
 const midiOf = (i, s, f) => INST[i].open[s - 1] + f;
 
+const onBeat = (e, s) => { let a = 0, b = e.beats.length - 1; while (a < b) { const m = (a + b + 1) >> 1; e.beats[m] <= s + .001 ? a = m : b = m - 1; } const g = (e.beats[a + 1] ?? e.beats[a] + .5) - e.beats[a], f = (s - e.beats[a]) / g; return f < .06 || f > .94; };
 function buildSong(t0, reps) {
   const e = ex(), k = 100 / $('bpm').value, [a, b] = sect(), L = (b - a) * k, out = [], bt = [], band = [], marks = [];
   const put = (arr, s) => { for (let r = 0; r < reps; r++) arr.push(t0 + r * L + (s - a) * k); };
   for (let r = 0; r < reps; r++) {
     const o = t0 + r * L, at = s => o + (s - a) * k;
-    for (const n of e.ev) { if (n.s < a - .02 || n.s >= b - .02) continue; if (n.lane != null) out.push({ t: at(n.s), v: LANES[n.lane].id, lane: n.lane, drum: true, dy: n.dy }); else { const ms = n.fr.map(([s, f]) => midiOf(S.inst, s, f)), i = ms.indexOf(Math.max(...ms)); out.push({ t: at(n.s), v: ms[i], lane: n.fr[i][0] - 1, fret: n.fr[i][1], fr: n.fr, any: n.fr.length > 1 }); } }
+    for (const n of e.ev) { if (n.s < a - .02 || n.s >= b - .02) continue; if (n.lane != null) out.push({ t: at(n.s), v: LANES[n.lane].id, lane: n.lane, drum: true, dy: n.dy, on: onBeat(e, n.s) }); else { const ms = n.fr.map(([s, f]) => midiOf(S.inst, s, f)), i = ms.indexOf(Math.max(...ms)); out.push({ t: at(n.s), v: ms[i], lane: n.fr[i][0] - 1, fret: n.fr[i][1], fr: n.fr, any: n.fr.length > 1, on: onBeat(e, n.s) }); } }
     for (const x of e.beats) if (x >= a - .01 && x < b - .01) bt.push(at(x));
     for (const q of e.marks || []) if (q.s >= a - .01 && q.s < b - .01) marks.push({ ...q, t: at(q.s) });
     for (const [s, l, m] of e.band || []) if (s >= a - .01 && s < b - .01) band.push([at(s), Math.min(1.5, l * k), m]);
@@ -610,8 +611,8 @@ function buildSong(t0, reps) {
 function build(t0, reps) {               // chart with times in seconds
   if (ex().song) return buildSong(t0, reps);
   const e = ex(), sp = 60 / $('bpm').value / e.per, out = []; let steps;
-  if (e.d) { steps = Object.values(e.d)[0].length; for (let r = 0; r < reps; r++) LANES.forEach((l, li) => [...(e.d[l.id] || '')].forEach((x, i) => x === 'x' && out.push({ t: t0 + (r * steps + i) * sp, v: l.id, lane: li, drum: true }))); }
-  else { const c = e.c.split(' '); steps = c.length; for (let r = 0; r < reps; r++) c.forEach((x, i) => { if (x === '.') return; const [s, f] = x.split(':').map(Number); out.push({ t: t0 + (r * steps + i) * sp, v: midiOf(S.inst, s, f), lane: s - 1, fret: f }); }); }
+  if (e.d) { steps = Object.values(e.d)[0].length; for (let r = 0; r < reps; r++) LANES.forEach((l, li) => [...(e.d[l.id] || '')].forEach((x, i) => x === 'x' && out.push({ t: t0 + (r * steps + i) * sp, v: l.id, lane: li, drum: true, on: i % e.per === 0 }))); }
+  else { const c = e.c.split(' '); steps = c.length; for (let r = 0; r < reps; r++) c.forEach((x, i) => { if (x === '.') return; const [s, f] = x.split(':').map(Number); out.push({ t: t0 + (r * steps + i) * sp, v: midiOf(S.inst, s, f), lane: s - 1, fret: f, on: i % e.per === 0 }); }); }
   out.sort((a, b) => a.t - b.t || a.lane - b.lane);
   const beat = 60 / $('bpm').value; return { notes: out, end: t0 + reps * steps * sp, gap: sp, beat, bar: 4, band: [], bt: i => t0 + i * beat };
 }
@@ -795,16 +796,22 @@ function tick() {                        // schedule sound a little ahead, and m
 }
 setInterval(tick, 25);
 
+function splitView(sc) {                // on beats beside off beats, with the weaker one marked
+  const { on, off } = sc.split; if (!on && !off) { $('split').replaceChildren(); return; }
+  const cell = (g, k, d, o) => !g || g[k] == null ? '<td>–</td>' : `<td class="${o && o[k] != null && o[k] - g[k] > .12 ? 'weak' : ''}"><b>${Math.round(g[k] * 100)}</b><small>${d(g)}</small></td>`, row = (n, k, d) => `<tr><th scope="row">${n}</th>${cell(on, k, d, off)}${cell(off, k, d, on)}</tr>`, ms = g => Math.abs(g.offset) < 4 ? 'on the click' : `${Math.round(Math.abs(g.offset))} ms ${g.offset < 0 ? 'early' : 'late'}`;
+  $('split').innerHTML = `<table><thead><tr><td></td><th scope="col">On beats</th><th scope="col">Off beats</th></tr></thead><tbody>${row('Steady timing', 'steady', g => `±${Math.round(g.spread)} ms`)}${row('In the pocket', 'beat', ms)}${(on?.dyn ?? off?.dyn) == null ? '' : row('Even loudness', 'dyn', g => `about ${g.loud}, ±${g.vary}`)}</tbody></table>`;
+}
 function finish() {
   const r = run; stop(); const N = r.notes, good = N.filter(n => ['ok', 'early', 'late'].includes(n.state)), miss = N.filter(n => n.state === 'miss').length, wrong = N.filter(n => n.state === 'wrong').length, real = r.kind === 'play';
   const busy = Math.min(8, Math.max(0, (N.length / Math.max(1, (r.end - r.t0)) - 1.5) * 1.6)), sc = scoreRound(N, r.extra, S.dyn && drums(), busy); live = good; drawStrip();
-  if (!sc) { $('rt').textContent = 'Not enough to go on'; $('rp').textContent = 'Fewer than four notes were heard. Check that your device is connected, then try again.'; $('crit').replaceChildren(); $('nums').replaceChildren(); say('Nothing heard', ''); if (real && S.coach) speak("I didn't hear you that time, so I'll wait. Check your connection, then press play."); return; }
+  if (!sc) { $('rt').textContent = 'Not enough to go on'; $('rp').textContent = 'Fewer than four notes were heard. Check that your device is connected, then try again.'; $('crit').replaceChildren(); $('split').replaceChildren(); $('nums').replaceChildren(); say('Nothing heard', ''); if (real && S.coach) speak("I didn't hear you that time, so I'll wait. Check your connection, then press play."); return; }
   const lv = levelOf(sc.iq); let up = null;
   if (real) { const old = S.iq[S.inst], q = old == null ? sc.iq : old + (sc.iq - old) * (sc.iq > old ? .4 : .15), a = levelOf(Math.round(old ?? 0)), b = levelOf(Math.round(q)); S.iq[S.inst] = Math.round(q * 10) / 10; if (old != null && b[0] > a[0]) up = b[1]; // rises faster than it falls
     const h = S.adapt[S.inst] ||= { sd: 25, off: 0 }; h.sd += (Math.min(60, sc.full) - h.sd) * .2; h.off += (Math.max(-40, Math.min(40, sc.offset)) - h.off) * .2; store(); }
   badge(); $('rt').textContent = real ? `${iqName()} ${sc.iq}: ${lv[1]}` : `Demo round: ${iqName()} ${sc.iq}`; const tip = real ? advice(r, sc) : 'That was the demo player, with timing errors and skipped notes added on purpose.'; $('rp').textContent = tip;
   $('crit').innerHTML = [['Steadiness', sc.steady, 'Even spacing between your hits'], ['On the beat', sc.beat, Math.abs(sc.offset) < 6 ? 'Right on the click' : `${Math.round(Math.abs(sc.offset))} ms ${sc.offset < 0 ? 'ahead' : 'behind'} on average`], ['Notes caught', sc.notes, `${good.length} of ${N.length}`], ...(sc.dyn == null ? [] : [['Loudness control', sc.dyn, sc.shaped ? `Soft ${sc.lo}, loud ${sc.hi} of 127` : 'How alike your hits were']])].map(([n, v, d]) => `<div><p><b>${n}</b><span>${Math.round(v * 100)}</span></p><i><u style="width:${Math.round(v * 100)}%"></u></i><small>${d}</small></div>`).join('');
   $('nums').innerHTML = [[miss, 'missed'], [r.extra, 'extra'], ...(drums() ? [] : [[wrong, 'wrong']])].map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join('');
+  splitView(sc);
   say(up ? 'Level up!' : lv[1], up ? up : `${iqName()} ${sc.iq} this round`); const praise = up ? `Level up! You are now a ${up}. ` : '';
   if (real) S.coach ? coach(sc, praise + tip) : speak(`${praise}${iqName().replace('IQ', 'I Q')} ${sc.iq}. ${tip}`);
 }
@@ -840,16 +847,21 @@ function bestHalf(a, val) { const c = med(a.map(val)); return [...a].sort((x, y)
 const sdev = a => { const m = a.reduce((x, y) => x + y, 0) / (a.length || 1); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length || 1)); };
 function scoreRound(notes, extra, useDyn, push = 0) {
   const good = notes.filter(n => n.dt != null && n.state !== 'wrong' && n.state !== 'miss'); if (good.length < 4) return null;
-  const kept = bestHalf(good, n => n.dt); kept.forEach(n => n.kept = true); const ms = kept.map(n => n.dt * 1000), offset = med(ms), spread = sdev(ms), full = sdev(good.map(n => n.dt * 1000)), hit = good.length / notes.length;
-  const out = { offset, spread, full, hit, steady: soft(spread, 18), beat: soft(Math.abs(offset), 45), notes: hit * (1 - Math.min(.3, Math.max(0, extra / notes.length - .1))), dyn: null, shaped: false };
+  // On the click and between clicks are judged apart, each around its own centre and on its own best half
+  const G = {}; for (const [k, on] of [['on', true], ['off', false]]) { const a = good.filter(n => (n.on !== false) === on); if (a.length < 4) continue; const h = bestHalf(a, n => n.dt); h.forEach(n => n.kept = true); const q = h.map(n => n.dt * 1000), o = med(q); G[k] = { offset: o, spread: sdev(q), steady: soft(sdev(q), 18), beat: soft(Math.abs(o), 45), dyn: null }; }
+  const gs = Object.values(G), kept = gs.length ? good.filter(n => n.kept) : bestHalf(good, n => n.dt); kept.forEach(n => n.kept = true); const both = G.on && G.off, gap = both ? G.off.offset - G.on.offset : 0, avg = f => gs.reduce((a, g) => a + f(g), 0) / gs.length;
+  const ms = kept.map(n => n.dt * 1000), offset = gs.length ? avg(g => g.offset) : med(ms), spread = gs.length ? avg(g => g.spread) : sdev(ms), full = sdev(good.map(n => n.dt * 1000)), hit = good.length / notes.length;
+  const out = { offset, spread, full, hit, split: G, both, gap, steady: gs.length ? avg(g => g.steady) * (both ? .75 + .25 * soft(Math.abs(gap), 30) : 1) : soft(spread, 18), beat: gs.length ? avg(g => g.beat) : soft(Math.abs(offset), 45), notes: hit * (1 - Math.min(.3, Math.max(0, extra / notes.length - .1))), dyn: null, shaped: false };
   const vel = good.filter(n => n.vel > 0);
   if (useDyn && vel.length >= 8) {
     out.shaped = vel.some(n => n.dy != null);
     if (out.shaped) { // follow the loudness shape: line of best fit, then the half of the hits that follow it best
       const fit = a => { const mx = a.reduce((p, n) => p + n.dy, 0) / a.length, my = a.reduce((p, n) => p + n.vel, 0) / a.length; let xy = 0, xx = 1e-9, yy = 1e-9; for (const n of a) { xy += (n.dy - mx) * (n.vel - my); xx += (n.dy - mx) ** 2; yy += (n.vel - my) ** 2; } return { k: xy / xx, b: my - xy / xx * mx, r: xy / Math.sqrt(xx * yy) }; };
-      const f = fit(vel), near = [...vel].sort((p, q) => Math.abs(p.vel - f.b - f.k * p.dy) - Math.abs(q.vel - f.b - f.k * q.dy)).slice(0, Math.ceil(vel.length / 2)), g = fit(vel); const lo = near.filter(n => n.dy < .4).map(n => n.vel), hi = near.filter(n => n.dy > .7).map(n => n.vel);
+      const f = out.fit = fit(vel), near = [...vel].sort((p, q) => Math.abs(p.vel - f.b - f.k * p.dy) - Math.abs(q.vel - f.b - f.k * q.dy)).slice(0, Math.ceil(vel.length / 2)), g = fit(vel); const lo = near.filter(n => n.dy < .4).map(n => n.vel), hi = near.filter(n => n.dy > .7).map(n => n.vel);
       out.lo = Math.round(med(lo)); out.hi = Math.round(med(hi)); out.range = lo.length && hi.length ? out.hi - out.lo : f.k * .8; out.dyn = Math.max(0, Math.min(1, (g.r - .1) / .7)) * Math.max(0, Math.min(1, out.range / 38));
     } else { const k = bestHalf(vel, n => n.vel).map(n => n.vel); out.even = sdev(k) / (med(k) || 1); out.dyn = soft(out.even, .16); }
+    const line = out.fit || { k: 0, b: 0 }; for (const [k, on] of [['on', true], ['off', false]]) { const a = vel.filter(n => (n.on !== false) === on); if (!G[k] || a.length < 4) continue; const h = bestHalf(a, n => n.vel - line.k * (n.dy || 0)), lv = med(h.map(n => n.vel)), sd = sdev(h.map(n => n.vel - line.k * (n.dy || 0))); G[k].loud = Math.round(lv); G[k].vary = Math.round(sd); G[k].dyn = soft(sd / (lv || 1), .16); }
+    if (!out.shaped) { const d = gs.filter(g => g.dyn != null); if (d.length) out.dyn = d.reduce((a, g) => a + g.dyn, 0) / d.length; } // playing the beat louder than the offbeat is fine, so each is compared with itself
   }
   const w = out.dyn == null ? [.5, .25, .25, 0] : out.shaped ? [.3, .15, .15, .4] : [.45, .25, .2, .1]; out.total = w[0] * out.steady + w[1] * out.beat + w[2] * out.notes + w[3] * (out.dyn || 0);
   out.iq = Math.round(Math.max(80, Math.min(160, 72 + 86 * Math.pow(out.total, 1.5) + push))); return out;
@@ -864,6 +876,13 @@ function advice(r, sc) {
   if (parts.length > 1) { const L = parts.map(p => ({ m: p.m, s: scoreRound(p.a, 0, false) })).sort((a, b) => (a.s?.total || 0) - (b.s?.total || 0)), w = L[0]; if ((w.s?.total || 0) < sc.total - .12) return `${w.m.n.split(/[:,]/)[0]} needs the most love. ${w.m.tip}`; }
   if (sc.shaped && sc.dyn < .65) return sc.range < 25 ? `Your soft and loud hits were close together. Make the soft ones really soft, with the stick low.` : 'The loud and soft hits are there. Now make the change smoother, a little more each time.';
   if (sc.hit < .7) return `Don't worry about the ones you missed. ${own}`;
+  if (sc.both) {
+    const { on, off: of } = sc.split, late = x => x > 0 ? 'late' : 'early', g = Math.round(Math.abs(sc.gap));
+    if (g > 18) return `Your off beats land about ${g} milliseconds ${late(sc.gap)} compared with your on beats. ${sc.gap < 0 ? 'Give the first half of the beat its full length before you hit.' : 'Get the stick moving sooner after each click.'}`;
+    if (on.steady - of.steady > .15) return 'Your on beats are solid, but the off beats wander. Count the notes between the clicks out loud, and give them the same weight as the beat.';
+    if (of.steady - on.steady > .15) return 'Your off beats are the steady ones. Now listen for the click, and settle the hits that land right on it.';
+    if (on.dyn != null && of.dyn != null && Math.abs(on.dyn - of.dyn) > .2) return on.dyn > of.dyn ? 'Your on beats are even in loudness, but the off beats jump around. Start every one from the same stick height.' : 'Your off beats are even in loudness, but the on beats jump around. Start every one from the same stick height.';
+  }
   if (sc.steady > .6 && sc.beat < .75) return `Really even spacing. You sit about ${off} milliseconds ${sc.offset < 0 ? 'ahead of' : 'behind'} the click, so ${sc.offset < 0 ? 'relax and let it come to you' : 'lean forward just a touch'}.`;
   if (sc.steady < .68) return own;
   if (sc.dyn != null && !sc.shaped && sc.dyn < .5) return 'Nice timing. Now try to make every hit the same loudness, by lifting the stick to the same height.';
