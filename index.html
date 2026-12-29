@@ -1,95 +1,113 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Pocket practice</title>
-<meta name="claude:search" content="Pocket practice is a rhythm trainer for electric guitar, bass and electronic drums. Notes scroll toward a line, karaoke style, and each one you play is graded for pitch and timing. It turns MIDI files, audio recordings or scanned sheet music into playable tracks with a coach that adjusts speed, and includes riffs, grooves, latency setup and note training. Shell pink and oxblood look.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap">
+<meta name="claude:search" content="Pocket practice is a rhythm trainer for electric guitar, bass and electronic drums. Notes scroll toward a line, karaoke style, and each one you play is graded for pitch and timing. A spoken coach adjusts speed and gives tips. It opens on device setup, then a dark, minimal practice screen with a menu.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#131114"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Shell pink guitar finish, oxblood stage. One palette in both themes. */
-:root{--pink:#f6b8c3;--pale:#fde3e6;--ox:#3a0b18;--deep:#260610;--red:#d92b3a;--ok:#a8f0cf;--early:#ffd668;--late:#86cfff}
+/* Dark graphite studio: soft pink notes, one coral accent. One palette in both themes. */
+:root{--pink:#ffb4c0;--pale:#f6f2f4;--ox:#131114;--deep:#1d1a1f;--red:#ff5c50;--ok:#9df0c9;--early:#ffd668;--late:#86cfff;--mute:#a9a2ab;--line:#322d35;--raise:#29252c}
 *{box-sizing:border-box;min-width:0}
-html{overflow-x:hidden;overscroll-behavior:none;touch-action:manipulation}
-body{margin:0;background:var(--pink);color:var(--ox);color-scheme:light;font:16px/1.5 Gabarito,"Avenir Next",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p{margin:0}h1,h2{font-weight:800;line-height:1.05}
-.w{max-width:1240px;margin:auto;padding-inline:16px}
+html{overflow-x:hidden;overscroll-behavior:none;touch-action:manipulation;background:var(--ox)}
+body{margin:0;background:var(--ox);color:var(--pale);color-scheme:dark;font:16px/1.5 "Instrument Sans",-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.15;letter-spacing:-.02em}
+.w{max-width:1080px;margin:auto;padding-inline:18px}
 button,select,input{font:inherit;color:inherit}
-button,select{min-height:44px;border:2px solid var(--ox);border-radius:12px;background:var(--pale);padding:0 16px;font-weight:600;cursor:pointer}
-button:hover{background:#fff}button.go{background:var(--red);border-color:var(--red);color:#fff}button.go:hover{background:#b81f2d}
-button[aria-pressed=true]{background:var(--ox);color:var(--pale)}button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button,select{min-height:46px;border:0;border-radius:14px;background:var(--raise);padding:0 18px;font-weight:600;cursor:pointer;transition:background .15s,transform .1s}
+button:active{transform:scale(.98)}button.go{background:var(--red);color:#1a0705}button.go:hover{background:#ff7469}button.ghost{background:none;color:var(--mute)}
+button:hover,select:hover{background:#352f39}button:disabled{opacity:.35;cursor:default}
+select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9a2ab' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 15px center}
+input[type=range]{accent-color:var(--red);height:46px}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.note{font-size:15px;color:var(--mute)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:14px}
-header h1{font-size:32px;margin-right:auto}
-.seg{display:flex}.seg button{border-radius:0;margin-left:-2px}.seg button:first-child{border-radius:12px 0 0 12px}.seg button:last-child{border-radius:0 12px 12px 0}
-#stage{background:var(--ox);color:var(--pale)}
-#hud{display:flex;gap:16px;align-items:end;padding-block:14px 4px;min-height:78px}
-#say{font-size:32px;font-weight:800;line-height:1.1;flex:1}#sub{font-size:16px;font-weight:400;color:var(--pink)}
-#heard{text-align:right;font-size:16px}#heard b{display:block;font-size:32px;line-height:1}
-#hw{display:block;width:100%;height:min(46vh,380px);touch-action:none}
-#bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:14px}
-#stage button:not(.go),#stage select{background:var(--deep);border-color:var(--pink);color:var(--pale)}#stage button[aria-pressed=true]{background:var(--pink)!important;color:var(--ox)!important}
-#play{min-width:120px}#ex{flex:1 1 220px;max-width:340px}
-.tempo{display:flex;align-items:center;gap:10px}.tempo input{width:140px;accent-color:var(--red);height:44px}
+#top{display:flex;align-items:center;gap:12px;padding-block:10px}
+#top h1{font-size:20px;margin-right:auto}
+.icon{width:46px;padding:0;display:grid;place-items:center;background:none}.icon svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}
+#chip{min-height:46px;background:none;padding:0 6px;font-size:15px;font-weight:500;color:var(--mute);max-width:58vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chip::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:1px}#chip.on::before{background:var(--ok)}
+#hud{display:flex;gap:16px;align-items:end;padding-block:4px 12px;min-height:74px}
+#say{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1;flex:1}#sub{font-size:16px;font-weight:400;letter-spacing:0;color:var(--mute);min-height:22px;margin-top:2px}
+#heard{text-align:right;font-size:15px;color:var(--mute)}#heard b{display:block;font-size:30px;line-height:1;color:var(--pale);font-weight:600}
+#hw{display:block;width:100%;height:min(42vh,380px);touch-action:none}
+#bar{padding-block:14px 18px;display:grid;gap:10px}
+.pick{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px}.pick select{width:100%}.pick:has(#sec[hidden]){grid-template-columns:minmax(0,1fr)}
+.tempo{display:flex;align-items:center;gap:12px}.tempo input{flex:1}.tempo span{min-width:92px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.act{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}.act button{min-height:54px;padding:0 8px}
+#coach[aria-pressed=true]{background:var(--pink);color:#2b1016}
 </style>
-<header class="w"><h1>Pocket</h1>
- <div class="seg" role="group" aria-label="Instrument"><button data-i="guitar">Guitar</button><button data-i="bass">Bass</button><button data-i="drums">Drums</button></div>
- <button id="setupBtn">Set up</button></header>
+<header id="top" class="w"><button class="icon" id="menuBtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 22 22"><path d="M2 6h18M2 11h18M2 16h12"/></svg></button><h1>Pocket</h1><button id="chip">Not connected</button></header>
+<main>
 <section id="stage"><div class="w">
  <div id="hud"><div id="say" aria-live="polite">Ready when you are<div id="sub"></div></div><div id="heard" hidden><b id="hn">–</b><span id="hc"></span></div></div>
 </div><canvas id="hw" aria-label="Scrolling notes"></canvas>
 <div class="w" id="bar">
- <button class="go" id="play">Play</button><button id="demo">Watch demo</button>
- <select id="ex" aria-label="Exercise"></select>
- <select id="sec" aria-label="Section" hidden></select>
+ <div class="pick"><select id="ex" aria-label="Exercise"></select><select id="sec" aria-label="Section" hidden></select></div>
  <label class="tempo"><input type="range" id="bpm" min="40" max="180" value="80" aria-label="Tempo"><span id="bpmv">80 bpm</span></label>
- <select id="reps" aria-label="Round length"><option value="20" selected>20 bars</option><option value="40">40 bars</option><option value="60">60 bars</option></select>
- <button id="click" aria-pressed="true">Click</button><button id="guide" aria-pressed="false">Guide notes</button><button id="band" aria-pressed="true" hidden>Band</button><button id="rec" aria-pressed="true" hidden>Recording</button><button id="coach" aria-pressed="false">Coach</button><button id="voice" aria-pressed="true">Voice</button><select id="vox" aria-label="Coach voice" hidden></select>
+ <div class="act"><button class="go" id="play">Play</button><button id="coach" aria-pressed="false">Coach</button><button id="demo">Demo</button></div>
 </div></section>
 
 <style>
-#res{padding-block:28px 36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px}
-#res h2{font-size:34px}#res p{max-width:46ch;margin-top:8px}
-#strip{display:block;width:100%;height:150px}.nums{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:6px}.nums b{font-size:28px;font-weight:800;margin-right:6px}
-@media(max-width:760px){#res{grid-template-columns:minmax(0,1fr)}header h1{width:100%}}
+#res{padding-block:22px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;border-top:1px solid var(--line)}
+#res h2{font-size:24px}#res p{max-width:52ch;margin-top:6px;color:var(--mute)}
+#strip{display:block;width:100%;height:150px}.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:14px 12px;margin-top:14px}.nums span{font-size:14px;color:var(--mute)}.nums b{display:block;font-size:24px;font-weight:600;color:var(--pale);letter-spacing:-.02em;line-height:1.2}
+#crit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-bottom:20px}#crit:empty{display:none}#crit div>p{display:flex;justify-content:space-between;margin:0;color:var(--pale);max-width:none}#crit b{font-weight:600}#crit i{display:block;height:6px;border-radius:3px;background:var(--raise);margin:6px 0 5px;overflow:hidden}#crit u{display:block;height:100%;border-radius:3px;background:var(--pink)}#crit small{font-size:14px;color:var(--mute);line-height:1.3;display:block}
+#iq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;align-items:center;padding-block:14px;border-top:1px solid var(--line)}#iqn{font-size:42px;font-weight:600;letter-spacing:-.04em;line-height:1;grid-row:span 2}#iql{font-weight:600;font-size:18px;line-height:1.2}#iqs{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}#iqp{grid-column:1/-1;height:6px;border-radius:3px;background:var(--raise);overflow:hidden;margin-top:8px}#iqb{display:block;height:100%;border-radius:3px;background:var(--red);transition:width .6s}
+@media(max-width:760px){#res{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section id="res" class="w"><div><h2 id="rt">Your timing shows up here</h2><p id="rp">Play a round, or watch the demo to see how it grades. Each dot will be one note: left of the line is early, right is late.</p></div>
- <div><svg id="strip" role="img" aria-label="Timing of each note"></svg><div class="nums" id="nums"></div></div></section>
+<div class="w"><div id="iq" hidden><span id="iqn"></span><span id="iql"></span><span id="iqs"><span id="iqt"></span><span id="iqx"></span></span><span id="iqp"><i id="iqb"></i></span></div></div>
+<section id="res" class="w"><div><h2 id="rt">Your timing shows up here</h2><p id="rp">Play a round to get your score. Only your best half counts for timing. In the chart, each dot is one note: left is early, right is late, and grey ones are ignored.</p></div>
+ <div><div id="crit"></div><svg id="strip" role="img" aria-label="Timing of each note"></svg><div class="nums" id="nums"></div></div></section>
+</main>
 
 <style>
-#own{background:var(--red);color:#fff;padding-block:32px 36px}#own h2{font-size:38px}#own>div>p{max-width:62ch;margin:8px 0 16px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#own button,#own select{color:var(--ox)}#own select{max-width:100%}
-#own :focus-visible{outline-color:#fff}#oStat{margin-top:12px;font-weight:600;min-height:24px}
-#sheetBox{margin-top:18px;background:var(--pale);color:var(--ox);padding:16px;border-radius:14px}#sheetBox .scroll{overflow:auto;max-height:70vh;margin-block:12px;background:#fff}#sheet{display:block;min-width:720px;width:100%}
+#shade{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8}
+#menu{position:fixed;inset:0 auto 0 0;width:min(440px,92vw);background:var(--deep);z-index:9;transform:translateX(-102%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s .24s;overflow-y:auto;overscroll-behavior:contain;padding:10px 18px calc(28px + env(safe-area-inset-bottom))}
+.open #menu{transform:none;visibility:visible;transition:transform .24s cubic-bezier(.2,.8,.2,1)}.open #shade{opacity:1;pointer-events:auto}
+#mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#mhead h2{font-size:20px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--ox);padding:4px;border-radius:16px;margin-bottom:8px}.seg button{background:none;border-radius:12px;color:var(--mute);padding:0}.seg button[aria-pressed=true]{background:var(--raise);color:var(--pale)}
+#menu details{border-top:1px solid var(--line)}#menu summary{list-style:none;cursor:pointer;min-height:58px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:17px}#menu summary::-webkit-details-marker{display:none}
+#menu summary::after{content:"";width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:6px;transition:transform .15s}#menu details[open]>summary::after{transform:rotate(225deg)}
+.in{padding-bottom:20px}.steps{display:grid;gap:24px}.steps h3{font-size:17px}.steps p,.in>p{margin:4px 0 12px;color:var(--mute);max-width:56ch}.steps button,.steps select{margin:0 6px 8px 0;max-width:100%}
+.steps button:not(.go),#menu .in button:not(.go){background:var(--raise)}
+#meter{height:6px;border-radius:3px;background:var(--ox);overflow:hidden;margin-block:10px}#meter i{display:block;height:100%;width:0;background:var(--ok)}
+.big{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:2px 0 8px;color:var(--pale)}
+.sw{display:grid;gap:2px}#menu .sw button{display:flex;align-items:center;justify-content:space-between;background:none;padding:0;border-radius:8px;font-weight:500}.sw button::after{content:"";width:46px;height:28px;border-radius:14px;background:radial-gradient(circle at 14px 14px,#fff 10px,#0000 10.6px) var(--raise);flex:none;transition:background-color .15s}.sw button[aria-pressed=true]::after{background:radial-gradient(circle at 32px 14px,#fff 10px,#0000 10.6px) var(--red)}
+.f{display:grid;gap:6px;margin-top:14px;color:var(--mute);font-size:15px}.f select{width:100%;color:var(--pale);font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row label{display:grid;gap:4px;font-size:15px;color:var(--mute)}.row select{color:var(--pale);font-size:16px}
+#oStat{margin-top:12px;font-weight:500;color:var(--pale)}
+#sheetBox{margin-top:14px}#sheetBox .scroll{overflow:auto;max-height:60vh;margin-block:12px;background:#fff;border-radius:12px}#sheet{display:block;min-width:720px;width:100%}
+#welcome,#cont{display:none}
+/* First visit: the same panel fills the screen and shows only what is needed to connect */
+.first #menu{width:100%;transform:none;visibility:visible;transition:none;background:var(--ox);padding-top:7vh}.first #menu>*{max-width:480px;margin-inline:auto}
+.first #mhead,.first .later,.first #dev-d>summary{display:none!important}.first #welcome{display:block;margin-bottom:24px}.first #welcome h2{font-size:38px}.first #welcome p{color:var(--mute);margin-top:8px;font-size:17px}
+.first #dev-d{border:0;margin-top:20px}.first #cont{display:grid;gap:8px;margin-top:8px}.first #cont button{min-height:54px}.first main,.first #top{visibility:hidden}
 </style>
-<section id="own"><div class="w"><h2>Make a coaching track</h2>
-<p>Open a song as MIDI or audio. It finds the notes, builds a part you can actually play, and splits it into short sections. Coach mode starts slow and speeds up as you get it right.</p>
-<div class="row"><button id="midiBtn">Open a song</button><button id="scanBtn">Scan sheet music</button><button id="recBtn" hidden>Match to a recording</button><button id="rmBtn" hidden>Remove this track</button>
-<span id="partL" class="row" hidden><label>Part to learn <select id="part"></select></label><label id="levelL">Difficulty <select id="level"><option value="1">Simple</option><option value="2">Medium</option><option value="3" selected>As written</option></select></label></span></div>
-<input type="file" id="fMidi" accept=".mid,.midi,audio/midi,audio/*,.mp3,.m4a,.wav,.aac,.flac" hidden><input type="file" id="fImg" accept="image/*" hidden><input type="file" id="fRec" accept="audio/*" hidden>
-<p id="oStat" role="status"></p>
-<div id="sheetBox" hidden><div class="row"><label>Clef <select id="clef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label><label>Key <select id="key"></select></label>
-<button id="sharp">Sharp</button><button id="flat">Flat</button><button id="len">Length</button><button id="del">Delete</button><button class="go" id="mk" style="color:#fff">Make track</button></div>
-<div class="scroll"><canvas id="sheet" aria-label="Scanned page with found notes"></canvas></div><p class="note">Tap a note to select it, or tap an empty spot to add one. Sharps and flats beside notes, and rests, aren't read, so fix those here.</p></div>
-</div></section>
-
-<style>
-#setup{background:var(--pale);padding-block:32px 48px}#setup h2{font-size:34px}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:22px}
-.steps h3{font-size:21px;font-weight:800}.steps p{margin:6px 0 12px}.steps button,.steps select{margin:0 6px 8px 0;max-width:100%}
-#meter{height:14px;border-radius:7px;background:var(--pink);overflow:hidden;margin-block:8px}#meter i{display:block;height:100%;width:0;background:var(--red)}
-.big{font-size:30px;font-weight:800;line-height:1.1;margin:4px 0 10px}.note{font-size:15px}
-.padsl{display:flex;flex-wrap:wrap}
-@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section id="setup"><div class="w"><h2 id="sh">Set up your guitar</h2><div class="steps">
- <div><h3>Connect</h3><p id="cHelp"></p><button class="go" id="conn">Connect</button><button id="mw" hidden>Open in MIDIWeb</button><select id="dev" hidden aria-label="Input"></select><div id="meter" hidden><i></i></div><p id="cStat" class="note" role="status"></p></div>
- <div><h3>Line up the timing</h3><p>Play one hit on every click, 16 in all. This measures the delay in your gear, so late sound isn't counted as late playing.</p><button id="lat">Start clicks</button><p id="lStat" class="note" role="status"></p></div>
- <div id="teach"><h3>Teach it your sound</h3><p>Play the notes it asks for. It learns to tell your notes apart, then checks itself on notes it hasn't seen.</p><div id="ask" class="big" hidden></div><button id="learn">Start</button><button id="skip" hidden>Skip note</button><button id="save" hidden>Export recordings</button><p id="tStat" class="note" role="status"></p></div>
- <div id="monBox" hidden><h3>See what your kit sends</h3><p>Connect, then hit a pad. If nothing shows here, no hit data is reaching this page.</p><div id="mNow" class="big">Waiting for a hit</div><p id="mLog" class="note" style="white-space:pre-line"></p><button id="mRec">Record</button><button id="mSave" hidden>Save as MIDI</button><p id="mStat" class="note" role="status"></p></div>
- <div id="padsBox" hidden><h3>Match your pads</h3><p>Standard kits work already. If a pad lands in the wrong lane, choose the lane and hit the pad.</p><div class="padsl" id="pads"></div><p id="pStat" class="note" role="status"></p></div>
-</div></div></section>
+<div id="shade"></div>
+<aside id="menu" aria-label="Menu">
+ <div id="mhead"><h2>Menu</h2><button class="icon" id="menuX" aria-label="Close menu"><svg viewBox="0 0 22 22"><path d="M4 4l14 14M18 4L4 18"/></svg></button></div>
+ <div id="welcome"><h2 id="wh">Connect your drums</h2><p>Plug in, press Connect, and play something.</p></div>
+ <div class="seg" role="group" aria-label="Instrument"><button data-i="guitar">Guitar</button><button data-i="bass">Bass</button><button data-i="drums">Drums</button></div>
+ <details id="dev-d" open><summary>Your device</summary><div class="in steps">
+  <div><h3 id="sh">Connect</h3><p id="cHelp"></p><button class="go" id="conn">Connect</button><button id="mw" hidden>Open in MIDIWeb</button><select id="dev" hidden aria-label="Input"></select><div id="meter" hidden><i></i></div><p id="cStat" class="note" role="status"></p></div>
+  <div id="monBox" hidden><h3>What your kit sends</h3><div id="mNow" class="big" style="margin-top:6px">Waiting for a hit</div><p id="mLog" class="note later" style="white-space:pre-line"></p><button id="mRec" class="later">Record</button><button id="mSave" hidden>Save as MIDI</button><p id="mStat" class="note later" role="status"></p></div>
+  <div id="latBox"><h3>Line up the timing</h3><p>Play one hit on every click, 16 in all. This keeps the delay in your gear out of your score.</p><button id="lat">Start clicks</button><p id="lStat" class="note" role="status"></p></div>
+  <div id="teach" class="later"><h3>Teach it your sound</h3><p>Play the notes it asks for. It learns to tell your notes apart, then checks itself on notes it hasn't seen.</p><div id="ask" class="big" hidden></div><button id="learn">Start</button><button id="skip" hidden>Skip note</button><button id="save" hidden>Export recordings</button><p id="tStat" class="note" role="status"></p></div>
+  <div id="padsBox" class="later" hidden><h3>Match your pads</h3><p>If a pad lands in the wrong lane, choose the lane, then hit the pad.</p><div id="pads"></div><p id="pStat" class="note" role="status"></p></div>
+ </div></details>
+ <div id="cont"><button class="go" id="go">Start practicing</button><button class="ghost" id="later">Skip for now</button></div>
+ <details class="later"><summary>Sound and coach</summary><div class="in"><div class="sw"><button id="click" aria-pressed="true">Click</button><button id="guide" aria-pressed="false">Guide notes</button><button id="band" aria-pressed="true" hidden>Backing band</button><button id="rec" aria-pressed="true" hidden>Original recording</button><button id="voice" aria-pressed="true">Coach's voice</button><button id="dyn" aria-pressed="true">Grade loudness (drums)</button></div>
+  <label class="f">Voice <select id="vox" aria-label="Coach voice"></select></label><label class="f">Round length <select id="reps" aria-label="Round length"><option value="12" selected>12 bars</option><option value="20">20 bars</option><option value="40">40 bars</option></select></label></div></details>
+ <details class="later" id="song-d"><summary>Add a song</summary><div class="in"><p>Open a song as MIDI or audio, or scan sheet music. It builds a part you can play, in short sections.</p>
+  <div class="row"><button id="midiBtn">Open a song</button><button id="scanBtn">Scan sheet music</button><button id="recBtn" hidden>Match to a recording</button><button id="rmBtn" hidden>Remove this track</button></div>
+  <span id="partL" class="row" style="margin-top:12px" hidden><label>Part to learn <select id="part"></select></label><label id="levelL">Difficulty <select id="level"><option value="1">Simple</option><option value="2">Medium</option><option value="3" selected>As written</option></select></label></span>
+  <input type="file" id="fMidi" accept=".mid,.midi,audio/midi,audio/*,.mp3,.m4a,.wav,.aac,.flac" hidden><input type="file" id="fImg" accept="image/*" hidden><input type="file" id="fRec" accept="audio/*" hidden>
+  <p id="oStat" role="status"></p><button class="go" id="goSong" hidden>Practice this track</button>
+  <div id="sheetBox" hidden><div class="row"><label>Clef <select id="clef"><option value="treble">Treble</option><option value="bass">Bass</option></select></label><label>Key <select id="key"></select></label></div><div class="row" style="margin-top:10px"><button id="sharp">Sharp</button><button id="flat">Flat</button><button id="len">Length</button><button id="del">Delete</button><button class="go" id="mk">Make track</button></div>
+  <div class="scroll"><canvas id="sheet" aria-label="Scanned page with found notes"></canvas></div><p class="note">Tap a note to select it, or an empty spot to add one. Rests, and sharps and flats beside notes, aren't read, so fix those here.</p></div></div></details>
+</aside>
 <script>
 // ---------- Engine: no DOM in here, so it can be tested on its own ----------
 const INST = {
@@ -496,8 +514,8 @@ function stretch(x, sr, k) {
 // ---------- App ----------
 {
 const $ = id => document.getElementById(id), css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const C = { pink: css('--pink'), pale: css('--pale'), ox: css('--ox'), deep: css('--deep'), red: css('--red'), ok: css('--ok'), early: css('--early'), late: css('--late') };
-let S = { inst: 'guitar', bpm: {}, ex: {}, lat: {}, w: {}, tune: {}, map: {}, last: {}, songs: [], click: true, guide: false, band: true, rec: true, coach: false, voice: true, vox: '' };
+const C = { pink: css('--pink'), pale: css('--pale'), ox: css('--ox'), deep: css('--deep'), red: css('--red'), ok: css('--ok'), early: css('--early'), late: css('--late'), mute: css('--mute'), line: css('--line') };
+let S = { inst: 'drums', bpm: {}, ex: {}, lat: {}, w: {}, tune: {}, map: {}, last: {}, songs: [], click: true, guide: false, band: true, rec: true, coach: false, voice: true, vox: '', dyn: true, iq: {}, adapt: {} };
 try { S = Object.assign(S, JSON.parse(localStorage.pocket || '{}')); } catch {}
 const store = () => { try { localStorage.pocket = JSON.stringify(S); } catch {} };
 
@@ -541,16 +559,20 @@ const RHYTHMS = [                        // name, beats hit in one bar, spoken c
   ['Syncopation 1: 3-3-2', grid('x..x..x.x..x..x.'), 'Syncopation one. Three, three, two', 'Count one two three, one two three, one two, in even sixteenths.'],
   ['Syncopation 2: clave', grid('x..x..x...x.x...'), 'Syncopation two. Clave', 'Keep counting through the gaps. The rests matter as much as the hits.'],
   ['Syncopation 3: busy', grid('x..xx.x..x.xx.x.'), 'Syncopation three', 'Slow it down and count every sixteenth, even the ones you skip.']];
-// One exercise per rhythm: 20 bars on each of the eight pieces, then 4 bars on each as a tour of the kit.
+// One exercise per rhythm: 12 bars on each of the eight pieces, then 2 bars on each as a tour of the kit.
 const PIECES = ['snare', 'tom1', 'tom2', 'tom3', 'hat', 'crash', 'ride', 'kick'];
 function drill(name, id, block) {        // block: the bars played on one piece, as [rhythm, bars]
   const beat = 60 / 80, ev = [], marks = [], secs = []; let bar = 0;
-  const lay = (p, bl, cue) => { const lane = LANES.findIndex(l => l.id === p); for (const [[n, hits, c, tip], bars] of bl) { marks.push({ s: bar * 4 * beat, n: cue ? LANES[lane].n : n, cue: cue ? LANES[lane].n : c, tip, r: n }); for (let r = 0; r < bars; r++, bar++) for (const h of hits) ev.push({ s: (bar * 4 + h) * beat, lane }); } };
+  const lay = (p, bl, cue) => { const lane = LANES.findIndex(l => l.id === p); for (const [[n, hits, c, tip, dy], bars] of bl) { marks.push({ s: bar * 4 * beat, n: cue ? LANES[lane].n : n, cue: cue ? LANES[lane].n : c, tip, r: n }); for (let r = 0; r < bars; r++, bar++) for (const h of hits) ev.push({ s: (bar * 4 + h) * beat, lane, ...(dy ? { dy: dy((r % 4) * 4 + h) } : {}) }); } };
   for (const p of PIECES) { const a = bar * 4 * beat; lay(p, block); secs.push({ n: LANES.find(l => l.id === p).n, a, b: bar * 4 * beat }); }
-  if (block.length === 1) { const a = bar * 4 * beat; for (const p of PIECES) lay(p, [[block[0][0], 4]], true); secs.push({ n: 'Around the kit', a, b: bar * 4 * beat }); }
+  if (block.length === 1 && !block[0][0][4]) { const a = bar * 4 * beat; for (const p of PIECES) lay(p, [[block[0][0], 2]], true); secs.push({ n: 'Around the kit', a, b: bar * 4 * beat }); }
   return { n: name, song: true, id, inst: 'drums', base: 80, ev, marks, secs, beats: Array.from({ length: bar * 4 }, (_, i) => i * beat), bar: 4, dur: bar * 4 * beat };
 }
-EX.drums.unshift(...RHYTHMS.map((r, i) => drill(r[0], 'r' + i, [[r, 20]])), drill('All rhythms mixed', 'ladder', RHYTHMS.map(r => [r, 2])));
+const tri = b => b < 8 ? b / 8 : Math.max(0, (16 - b) / 8), LOUD = [  // fifth item: how loud, 0 to 1, for a beat counted within four bars
+  ['Swell: soft to loud and back', even(2), 'Swell. Start as a whisper, build for two bars, then fade for two', 'Start with the stick low, and raise it a little higher on every hit.', b => .1 + .9 * tri(b)],
+  ['Soft bars, loud bars', even(2), 'One soft bar, then one loud bar', 'Change the height of the stick, not how hard you squeeze it.', b => Math.floor(b / 4) % 2 ? 1 : .2],
+  ['Accents on the beat', even(4), 'Accents. Loud on the beat, soft in between', 'Lift for the accent only, and let the other three hits fall from low down.', b => Math.abs(b - Math.round(b)) < .01 ? 1 : .25]];
+EX.drums.unshift(...RHYTHMS.map((r, i) => drill(r[0], 'r' + i, [[r, 12]])), ...LOUD.map((r, i) => drill(r[0], 'd' + i, [[r, 12]])), drill('All rhythms mixed', 'ladder', RHYTHMS.map(r => [r, 2])));
 if (S.v !== 2) { if (!S.v) {                              // older saves had one lane for all toms
   for (const o of S.songs) if (o.inst === 'drums') for (const e of o.ev) e.lane = e.lane > 3 ? e.lane + 2 : e.lane;
   for (const k in S.map) if (S.map[k] === 'tom') S.map[k] = 'tom1'; }
@@ -576,7 +598,7 @@ function buildSong(t0, reps) {
   const put = (arr, s) => { for (let r = 0; r < reps; r++) arr.push(t0 + r * L + (s - a) * k); };
   for (let r = 0; r < reps; r++) {
     const o = t0 + r * L, at = s => o + (s - a) * k;
-    for (const n of e.ev) { if (n.s < a - .02 || n.s >= b - .02) continue; if (n.lane != null) out.push({ t: at(n.s), v: LANES[n.lane].id, lane: n.lane, drum: true }); else { const ms = n.fr.map(([s, f]) => midiOf(S.inst, s, f)), i = ms.indexOf(Math.max(...ms)); out.push({ t: at(n.s), v: ms[i], lane: n.fr[i][0] - 1, fret: n.fr[i][1], fr: n.fr, any: n.fr.length > 1 }); } }
+    for (const n of e.ev) { if (n.s < a - .02 || n.s >= b - .02) continue; if (n.lane != null) out.push({ t: at(n.s), v: LANES[n.lane].id, lane: n.lane, drum: true, dy: n.dy }); else { const ms = n.fr.map(([s, f]) => midiOf(S.inst, s, f)), i = ms.indexOf(Math.max(...ms)); out.push({ t: at(n.s), v: ms[i], lane: n.fr[i][0] - 1, fret: n.fr[i][1], fr: n.fr, any: n.fr.length > 1 }); } }
     for (const x of e.beats) if (x >= a - .01 && x < b - .01) bt.push(at(x));
     for (const q of e.marks || []) if (q.s >= a - .01 && q.s < b - .01) marks.push({ ...q, t: at(q.s) });
     for (const [s, l, m] of e.band || []) if (s >= a - .01 && s < b - .01) band.push([at(s), Math.min(1.5, l * k), m]);
@@ -643,12 +665,12 @@ async function listInputs(cur) {
   $('dev').hidden = d.length < 2;
 }
 async function connect(id) {
-  await audio();
+  if (!drums()) await audio();
   if (drums()) {
     if (!navigator.requestMIDIAccess && navigator.bluetooth) return bleConnect();
     if (!navigator.requestMIDIAccess) { $('cStat').textContent = "This browser can't read MIDI. On iPhone or iPad, use a browser with MIDI support, such as MIDIWeb. On a computer, use Chrome. Tapping the lane names still works here."; return; }
     try {
-      const a = await navigator.requestMIDIAccess(), wire = () => { const ins = [...a.inputs.values()]; ins.forEach(i => i.onmidimessage = onMidi); connected.drums = ins.length > 0; $('cStat').textContent = ins.length ? 'Listening to ' + ins.map(i => i.name).join(', ') : 'No kit found yet. Turn it on, then plug it in by USB or pair it in this browser\'s Bluetooth MIDI menu.'; };
+      const a = await navigator.requestMIDIAccess(), wire = () => { const ins = [...a.inputs.values()]; ins.forEach(i => i.onmidimessage = onMidi); connected.drums = ins.length > 0; devName.drums = (ins.filter(i => !/midiweb|network|session/i.test(i.name))[0] || ins[0])?.name; if (ins.length) { S.auto = true; store(); } $('cStat').textContent = ins.length ? 'Listening to ' + ins.map(i => i.name).join(', ') : 'No kit found yet. Turn it on, then plug it in by USB or pair it in this browser\'s Bluetooth MIDI menu.'; };
       a.onstatechange = wire; wire();
     } catch { $('cStat').textContent = "MIDI was blocked here. Open the downloaded file in Chrome on a computer to use your kit."; }
     return;
@@ -656,7 +678,7 @@ async function connect(id) {
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     srcNode?.disconnect(); stream?.getTracks().forEach(t => t.stop());
-    stream = st; srcNode = ctx.createMediaStreamSource(st); srcNode.connect(det); connected.guitar = connected.bass = true;
+    stream = st; srcNode = ctx.createMediaStreamSource(st); srcNode.connect(det); connected.guitar = connected.bass = true; devName.guitar = devName.bass = st.getAudioTracks()[0].label || 'Audio input';
     $('meter').hidden = false; $('conn').textContent = 'Disconnect'; $('cStat').textContent = 'Live: ' + (st.getAudioTracks()[0].label || 'audio input') + '. Play a note and check the level moves.';
     listInputs(st.getAudioTracks()[0].getSettings().deviceId);
   } catch (e) {
@@ -665,7 +687,7 @@ async function connect(id) {
 }
 function disconnect() { srcNode?.disconnect(); stream?.getTracks().forEach(t => t.stop()); stream = srcNode = null; connected.guitar = connected.bass = false; $('conn').textContent = 'Connect'; $('meter').hidden = true; $('cStat').textContent = 'Disconnected.'; }
 const toCtx = ms => ms / 1000 + clockOff;
-let padLearn = null;
+let padLearn = null; const lastHit = {}, devName = {};
 // Bluetooth MIDI packets, read directly where a browser offers Web Bluetooth but not Web MIDI
 const BLE = ['03b80e5a-ede8-4b33-a751-6ce34ec4c700', '7772e5db-3868-4112-a1a9-f2669d106bf3'];
 function parseBle(b) {                   // returns [device time in ms (13 bit), bytes] for each message
@@ -681,7 +703,7 @@ async function bleConnect() {
   try {
     const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE[0]] }] }), s = await (await d.gatt.connect()).getPrimaryService(BLE[0]), c = await s.getCharacteristic(BLE[1]); let last = null, un = 0, off = Infinity;
     c.addEventListener('characteristicvaluechanged', e => { const v = e.target.value, now = performance.now(); for (const [t, data] of parseBle(new Uint8Array(v.buffer, v.byteOffset, v.byteLength))) { un = last == null ? t : un + ((t - last + 8192 + 4096) % 8192 - 4096); last = t; if (now - un > off + 1000 || now - un < off) off = now - un; else off += .02; onMidi({ data, timeStamp: un + off }); } }); // the kit's own clock smooths out Bluetooth jitter
-    await c.startNotifications(); d.addEventListener('gattserverdisconnected', () => { connected.drums = false; $('cStat').textContent = 'The kit disconnected. Press Connect to try again.'; }); connected.drums = true; $('cStat').textContent = 'Listening to ' + (d.name || 'your kit') + ' over Bluetooth.';
+    await c.startNotifications(); d.addEventListener('gattserverdisconnected', () => { connected.drums = false; $('cStat').textContent = 'The kit disconnected. Press Connect to try again.'; }); connected.drums = true; devName.drums = d.name || 'Bluetooth kit'; $('cStat').textContent = 'Listening to ' + (d.name || 'your kit') + ' over Bluetooth.';
   } catch (e) { $('cStat').textContent = e.name === 'NotFoundError' ? 'No Bluetooth MIDI kit was chosen. If yours is not in the list, its Bluetooth may be audio only.' : "That Bluetooth connection didn't work. Close other apps using the kit and try again."; }
 }
 // Kit monitor: what arrived, in plain words, with recording
@@ -700,7 +722,8 @@ function onMidi(e) {
   monitor(e);
   const [st, n, v] = e.data; if ((st & 0xf0) !== 0x90 || !v) return;
   if (padLearn) { S.map[n] = padLearn; store(); $('pStat').textContent = `Saved: that pad is now ${LANES.find(l => l.id === padLearn).n}.`; padLearn = null; marks(); return; }
-  const id = S.map[n] || LANES.find(l => l.m.includes(n))?.id; if (id && drums()) hit(toCtx(e.timeStamp), id);
+  const pn = performance.now(), ts = Math.abs(pn - e.timeStamp) < 1000 ? e.timeStamp : pn; if (Math.abs(ts - (lastHit[n] ?? -1e9)) < 35) return; lastHit[n] = ts;
+  const id = S.map[n] || LANES.find(l => l.m.includes(n))?.id; if (id && drums()) hit(toCtx(ts), id, v);
 }
 function tapLane(id, ms) { audio().then(() => { hitSound(id, ctx.currentTime); hit(toCtx(ms), id); }); }
 
@@ -719,9 +742,10 @@ function fromDet(m) {
 }
 
 // ---------- Playing a round ----------
-let run = null, live = [], flash = {};
-const TIGHT = .025, WIN = .12;
+let run = null, live = [], flash = {}, clk = [];
+const WIN = .14;
 async function start(kind, tapped) {
+  menu(false);
   stop(); await audio();
   const slow = ex().song && S.rec && recs[ex().id] ? slowed() : null, beat = beatLen(), t0 = ctx.currentTime + .25 + 4 * beat, ch = build(t0, rounds());
   run = { kind, ...ch, t0, beat, next: 0, nb: -4, nx: 0, extra: 0, src: [], win: Math.min(WIN, ch.gap * .48), lat: kind === 'demo' ? 0 : (S.lat[S.inst] || 0) };
@@ -739,20 +763,21 @@ function stop() {
   run = null; $('play').textContent = 'Play'; $('demo').disabled = false; say('Ready when you are', '');
 }
 const say = (a, b) => { const s = $('say'); if (s.firstChild.data !== a) s.firstChild.data = a; if (b != null && $('sub').textContent !== b) $('sub').textContent = b; };
-function hit(t, v) {
+function hit(t, v, vel) {
   if (run?.kind === 'lat') { latHit(t); return; }
   if (!run) { if (drums()) flash[v] = performance.now(); return; }
-  t -= run.lat;
-  const n = matchHit(run.notes, t, v, run.win);
+  t -= run.lat; const seen = run.seen ||= [], lean = seen.length < 4 ? 0 : Math.max(-.09, Math.min(.09, med(seen.slice(-9)) * .8)); // follow a player who is steadily early or late
+  const n = matchHit(run.notes, t - lean, v, run.win);
   if (!n) { if (t > run.t0 - run.win) run.extra++; return; }
-  n.dt = t - n.t; n.got = v; n.at = performance.now();
-  n.state = v !== n.v && !n.any ? 'wrong' : Math.abs(n.dt) <= TIGHT ? 'ok' : n.dt < 0 ? 'early' : 'late';
-  const ms = Math.round(Math.abs(n.dt) * 1000);
+  n.dt = t - n.t; n.got = v; n.vel = vel; n.at = performance.now(); const wrong = v !== n.v && !n.any; if (!wrong) seen.push(n.dt);
+  const h = S.adapt[S.inst] || { sd: 25, off: 0 }, tight = Math.max(18, Math.min(45, h.sd * 1.3)) / 1000, mid = Math.max(-15, Math.min(15, h.off / 2)) / 1000, d = n.dt - mid; // "early" and "late" adapt to the player
+  n.state = wrong ? 'wrong' : Math.abs(d) <= tight ? 'ok' : d < 0 ? 'early' : 'late'; const ms = Math.round(Math.abs(n.dt) * 1000);
   say({ wrong: 'Wrong note', ok: 'In the pocket', early: 'Early', late: 'Late' }[n.state], n.state === 'wrong' ? (v < 0 ? 'Too muted to read a pitch' : `Heard ${noteName(v)}, wanted ${noteName(n.v)}`) : ms + ' ms ' + (n.dt < 0 ? 'ahead' : 'behind'));
 }
 function tick() {                        // schedule sound a little ahead, and mark misses
   if (!ctx) return;
-  clockOff = Math.max(clockOff - .00002, ctx.currentTime - performance.now() / 1000);
+  const off = ctx.currentTime - performance.now() / 1000; clk.push(off); if (clk.length > 40) clk.shift();
+  if (clk.length > 4 && clk.slice(-4).every(v => v < clockOff - .03)) clk = clk.slice(-4); clockOff = Math.max(...clk);
   if (!run) return; if (ctx.state !== 'running') ctx.resume();
   const now = ctx.currentTime, ahead = now + .15;
   for (let b = run.bt(run.nb); b < ahead && b < run.end - .01; b = run.bt(++run.nb)) if (S.click || run.nb < 0 || run.kind === 'lat') run.src.push(tone(Math.max(now, b), (run.nb < 0 ? run.nb % 4 : run.nb % run.bar) ? 1100 : 1600, .04, .35));
@@ -771,26 +796,23 @@ function tick() {                        // schedule sound a little ahead, and m
 setInterval(tick, 25);
 
 function finish() {
-  const r = run; stop(); const N = r.notes, good = N.filter(n => ['ok', 'early', 'late'].includes(n.state)), d = good.map(n => n.dt * 1000);
-  const mean = d.reduce((a, b) => a + b, 0) / (d.length || 1), sd = Math.sqrt(d.reduce((a, b) => a + (b - mean) ** 2, 0) / (d.length || 1));
-  const pct = Math.round(100 * good.length / N.length), tight = Math.round(100 * N.filter(n => n.state === 'ok').length / N.length), key = S.inst + (ex().id || ex().n) + ($('sec').value || '');
-  const wrong = N.filter(n => n.state === 'wrong').length, miss = N.filter(n => n.state === 'miss').length;
-  $('rt').textContent = !good.length ? 'Nothing matched' : Math.abs(mean) < 8 ? (sd < 20 ? 'Right in the pocket' : 'Centred, but uneven') : `You ${mean < 0 ? 'rush' : 'drag'} by ${Math.round(Math.abs(mean))} ms`;
-  const bad = {}; N.forEach(n => { if (n.state === 'wrong' || n.state === 'miss') { const k = n.drum ? LANES[n.lane].n : `${n.any ? 'chord at ' : ''}${noteName(n.v)} (string ${n.lane + 1}, fret ${n.fret})`; bad[k] = (bad[k] || 0) + 1; } });
-  const worst = Object.entries(bad).sort((a, b) => b[1] - a[1])[0], prev = S.last[key];
-  let tip = !good.length ? 'Check that your input is connected and the level moves, then try again.' : worst && worst[1] > 1 ? `Most trouble: ${worst[0]}, ${worst[1]} times.` : pct >= 90 && sd < 25 ? 'Solid. Try it a little faster.' : sd >= 25 ? 'Your spacing varies. Slow down until the dots bunch together.' : 'Good round. Go again at this tempo.';
-  const rv = review(r); if (rv && good.length && r.kind !== 'demo') tip = rv.text; const spoken = tip;
-  if (r.kind === 'demo') tip = 'That was the demo player, with timing errors and skipped notes added on purpose.'; else { if (prev) tip += ` Last time: ${prev.pct}% at ${prev.bpm}${unit()}.`; S.last[key] = { pct, bpm: +$('bpm').value }; store(); }
-  $('rp').textContent = tip;
-  $('nums').innerHTML = [[pct + '%', 'notes hit'], [tight + '%', 'within 25 ms'], ['±' + Math.round(sd) + ' ms', 'spread'], [wrong, 'wrong'], [miss, 'missed'], [r.extra, 'extra']].map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join('');
-  live = good; drawStrip(); say('Round done', `${pct}% hit`);
-  if (r.kind === 'play') S.coach ? coach(pct, tight, spoken) : speak(`${pct}% hit. ${spoken}`);
+  const r = run; stop(); const N = r.notes, good = N.filter(n => ['ok', 'early', 'late'].includes(n.state)), miss = N.filter(n => n.state === 'miss').length, wrong = N.filter(n => n.state === 'wrong').length, real = r.kind === 'play';
+  const busy = Math.min(8, Math.max(0, (N.length / Math.max(1, (r.end - r.t0)) - 1.5) * 1.6)), sc = scoreRound(N, r.extra, S.dyn && drums(), busy); live = good; drawStrip();
+  if (!sc) { $('rt').textContent = 'Not enough to go on'; $('rp').textContent = 'Fewer than four notes were heard. Check that your device is connected, then try again.'; $('crit').replaceChildren(); $('nums').replaceChildren(); say('Nothing heard', ''); if (real && S.coach) speak("I didn't hear you that time, so I'll wait. Check your connection, then press play."); return; }
+  const lv = levelOf(sc.iq); let up = null;
+  if (real) { const old = S.iq[S.inst], q = old == null ? sc.iq : old + (sc.iq - old) * (sc.iq > old ? .4 : .15), a = levelOf(Math.round(old ?? 0)), b = levelOf(Math.round(q)); S.iq[S.inst] = Math.round(q * 10) / 10; if (old != null && b[0] > a[0]) up = b[1]; // rises faster than it falls
+    const h = S.adapt[S.inst] ||= { sd: 25, off: 0 }; h.sd += (Math.min(60, sc.full) - h.sd) * .2; h.off += (Math.max(-40, Math.min(40, sc.offset)) - h.off) * .2; store(); }
+  badge(); $('rt').textContent = real ? `${iqName()} ${sc.iq}: ${lv[1]}` : `Demo round: ${iqName()} ${sc.iq}`; const tip = real ? advice(r, sc) : 'That was the demo player, with timing errors and skipped notes added on purpose.'; $('rp').textContent = tip;
+  $('crit').innerHTML = [['Steadiness', sc.steady, 'Even spacing between your hits'], ['On the beat', sc.beat, Math.abs(sc.offset) < 6 ? 'Right on the click' : `${Math.round(Math.abs(sc.offset))} ms ${sc.offset < 0 ? 'ahead' : 'behind'} on average`], ['Notes caught', sc.notes, `${good.length} of ${N.length}`], ...(sc.dyn == null ? [] : [['Loudness control', sc.dyn, sc.shaped ? `Soft ${sc.lo}, loud ${sc.hi} of 127` : 'How alike your hits were']])].map(([n, v, d]) => `<div><p><b>${n}</b><span>${Math.round(v * 100)}</span></p><i><u style="width:${Math.round(v * 100)}%"></u></i><small>${d}</small></div>`).join('');
+  $('nums').innerHTML = [[miss, 'missed'], [r.extra, 'extra'], ...(drums() ? [] : [[wrong, 'wrong']])].map(([a, b]) => `<span><b>${a}</b>${b}</span>`).join('');
+  say(up ? 'Level up!' : lv[1], up ? up : `${iqName()} ${sc.iq} this round`); const praise = up ? `Level up! You are now a ${up}. ` : '';
+  if (real) S.coach ? coach(sc, praise + tip) : speak(`${praise}${iqName().replace('IQ', 'I Q')} ${sc.iq}. ${tip}`);
 }
 function drawStrip() {
   const el = $('strip'), W = el.clientWidth || 300, H = 150, x = v => W / 2 + v / 120 * (W / 2 - 10), col = {};
-  let s = `<rect x="${x(-25)}" y="0" width="${x(25) - x(-25)}" height="118" fill="${C.pale}"/><line x1="${W / 2}" x2="${W / 2}" y1="0" y2="118" stroke="${C.ox}" stroke-width="2"/><line x1="0" x2="${W}" y1="118" y2="118" stroke="${C.ox}" stroke-width="2"/>`;
-  for (const n of live) { const b = Math.round(n.dt * 1000 / 5), k = col[b] = (col[b] || 0) + 1; s += `<circle cx="${x(n.dt * 1000)}" cy="${Math.max(6, 112 - (k - 1) * 9)}" r="4.5" fill="${n.state === 'ok' ? C.ox : C.red}"/>`; }
-  for (const [v, t, a] of [[-120, '120 ms early', 'start'], [0, 'on the beat', 'middle'], [120, '120 ms late', 'end']]) s += `<text x="${v < 0 ? 0 : v ? W : W / 2}" y="140" text-anchor="${a}" font-size="14" fill="${C.ox}">${t}</text>`;
+  let s = `<rect x="${x(-25)}" y="0" width="${x(25) - x(-25)}" height="118" fill="${C.deep}"/><line x1="${W / 2}" x2="${W / 2}" y1="0" y2="118" stroke="${C.mute}" stroke-width="2"/><line x1="0" x2="${W}" y1="118" y2="118" stroke="${C.mute}" stroke-width="2"/>`;
+  for (const n of live) { const b = Math.round(n.dt * 1000 / 5), k = col[b] = (col[b] || 0) + 1; s += `<circle cx="${x(n.dt * 1000)}" cy="${Math.max(6, 112 - (k - 1) * 9)}" r="4.5" fill="${!n.kept ? C.line : n.state === 'ok' ? C.ok : n.dt < 0 ? C.early : C.late}"/>`; }
+  for (const [v, t, a] of [[-120, '120 ms early', 'start'], [0, 'on the beat', 'middle'], [120, '120 ms late', 'end']]) s += `<text x="${v < 0 ? 0 : v ? W : W / 2}" y="140" text-anchor="${a}" font-size="14" fill="${C.mute}">${t}</text>`;
   el.innerHTML = s;
 }
 
@@ -798,7 +820,7 @@ function drawStrip() {
 const talk = window.speechSynthesis; let speakId = 0;
 const odd = /bells|boing|bubbles|cellos|wobble|zarvox|trinoids|whisper|organ|jester|superstar|bad news|good news|albert|fred|junior|kathy|ralph|bahh|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i;
 const voices = () => (talk?.getVoices() || []).filter(v => /^en/i.test(v.lang) && !odd.test(v.name)).map(v => ({ v, q: (/premium/i.test(v.name + v.voiceURI) ? 6 : 0) + (/enhanced|natural|neural/i.test(v.name + v.voiceURI) ? 4 : 0) + (/siri|google us|\bava\b|zoe|evan|\bnathan\b|samantha|\ballison\b/i.test(v.name) ? 2 : 0) + (/en.US/i.test(v.lang) ? 1 : 0) - (/compact/i.test(v.voiceURI) ? 1 : 0) })).sort((a, b) => b.q - a.q).map(x => x.v);
-function voiceList() { const l = voices(); $('vox').replaceChildren(...l.map(v => new Option(v.name.replace(/\s*\(.*?English.*?\)/i, ''), v.voiceURI))); if (l.some(v => v.voiceURI === S.vox)) $('vox').value = S.vox; $('vox').hidden = !S.voice || l.length < 2; $('voice').hidden = !talk; }
+function voiceList() { const l = voices(); $('vox').replaceChildren(...l.map(v => new Option(v.name.replace(/\s*\(.*?English.*?\)/i, ''), v.voiceURI))); if (l.some(v => v.voiceURI === S.vox)) $('vox').value = S.vox; $('vox').parentElement.hidden = !S.voice || l.length < 2; $('voice').hidden = !talk; }
 if (talk) { talk.addEventListener?.('voiceschanged', voiceList); setTimeout(voiceList, 600); }
 const hush = () => { speakId++; talk?.cancel(); };
 function speak(text) {                   // resolves when it has finished talking, or after a sensible limit
@@ -810,27 +832,55 @@ function speak(text) {                   // resolves when it has finished talkin
 }
 const unlock = () => { if (talk && S.voice) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talk.speak(u); } }; // phones only allow speech that a tap started
 // Which rhythm needs work, and a tip for it
-function review(r) {
-  if (!r.marks?.length) return null; const by = {}; let k = 0;
-  for (const n of r.notes) { while (k + 1 < r.marks.length && r.marks[k + 1].t <= n.t + .005) k++; const m = r.marks[k]; (by[m.n] ||= { m, a: [] }).a.push(n); }
-  const L = Object.values(by).map(({ m, a }) => { const g = a.filter(n => ['ok', 'early', 'late'].includes(n.state)).map(n => n.dt * 1000), mean = g.reduce((x, y) => x + y, 0) / (g.length || 1), sd = Math.sqrt(g.reduce((x, y) => x + (y - mean) ** 2, 0) / (g.length || 1)), hit = g.length / a.length; return { m, hit, mean, sd, bad: (1 - hit) * 100 + Math.max(0, Math.abs(mean) - 12) * 1.2 + Math.max(0, sd - 15) }; }).sort((a, b) => b.bad - a.bad), w = L[0], nm = w.m.n.split(/[:,]/)[0], verb = /s$/.test(nm) && !/^Sync/.test(nm) ? 'were' : 'was';
-  const one = L.length === 1; if (w.bad < 6) return { text: one ? 'Solid, right through.' : 'Solid all the way round.', clean: true };
-  const why = w.hit < .85 ? `you hit ${Math.round(w.hit * 100)}%` : Math.abs(w.mean) > 14 ? `you ${w.mean < 0 ? 'rushed' : 'dragged'} by ${Math.round(Math.abs(w.mean))} ms` : 'the spacing was uneven';
-  return { text: one ? `${why[0].toUpperCase() + why.slice(1)}. ${w.m.tip}` : `${nm} ${verb} your weakest: ${why}. ${w.m.tip}` };
+// ---------- Scoring ----------
+// What matters most in drumming, in order: even spacing, sitting with the click, catching the notes, control of loudness.
+// Timing is judged on the best half of the hits, measured around the player's own centre, so a few bad notes or a steady lag don't sink a round.
+const med = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; }, soft = (x, half) => 1 / (1 + Math.pow(Math.max(0, x) / half, 1.6));
+function bestHalf(a, val) { const c = med(a.map(val)); return [...a].sort((x, y) => Math.abs(val(x) - c) - Math.abs(val(y) - c)).slice(0, Math.max(1, Math.ceil(a.length / 2))); }
+const sdev = a => { const m = a.reduce((x, y) => x + y, 0) / (a.length || 1); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length || 1)); };
+function scoreRound(notes, extra, useDyn, push = 0) {
+  const good = notes.filter(n => n.dt != null && n.state !== 'wrong' && n.state !== 'miss'); if (good.length < 4) return null;
+  const kept = bestHalf(good, n => n.dt); kept.forEach(n => n.kept = true); const ms = kept.map(n => n.dt * 1000), offset = med(ms), spread = sdev(ms), full = sdev(good.map(n => n.dt * 1000)), hit = good.length / notes.length;
+  const out = { offset, spread, full, hit, steady: soft(spread, 18), beat: soft(Math.abs(offset), 45), notes: hit * (1 - Math.min(.3, Math.max(0, extra / notes.length - .1))), dyn: null, shaped: false };
+  const vel = good.filter(n => n.vel > 0);
+  if (useDyn && vel.length >= 8) {
+    out.shaped = vel.some(n => n.dy != null);
+    if (out.shaped) { // follow the loudness shape: line of best fit, then the half of the hits that follow it best
+      const fit = a => { const mx = a.reduce((p, n) => p + n.dy, 0) / a.length, my = a.reduce((p, n) => p + n.vel, 0) / a.length; let xy = 0, xx = 1e-9, yy = 1e-9; for (const n of a) { xy += (n.dy - mx) * (n.vel - my); xx += (n.dy - mx) ** 2; yy += (n.vel - my) ** 2; } return { k: xy / xx, b: my - xy / xx * mx, r: xy / Math.sqrt(xx * yy) }; };
+      const f = fit(vel), near = [...vel].sort((p, q) => Math.abs(p.vel - f.b - f.k * p.dy) - Math.abs(q.vel - f.b - f.k * q.dy)).slice(0, Math.ceil(vel.length / 2)), g = fit(vel); const lo = near.filter(n => n.dy < .4).map(n => n.vel), hi = near.filter(n => n.dy > .7).map(n => n.vel);
+      out.lo = Math.round(med(lo)); out.hi = Math.round(med(hi)); out.range = lo.length && hi.length ? out.hi - out.lo : f.k * .8; out.dyn = Math.max(0, Math.min(1, (g.r - .1) / .7)) * Math.max(0, Math.min(1, out.range / 38));
+    } else { const k = bestHalf(vel, n => n.vel).map(n => n.vel); out.even = sdev(k) / (med(k) || 1); out.dyn = soft(out.even, .16); }
+  }
+  const w = out.dyn == null ? [.5, .25, .25, 0] : out.shaped ? [.3, .15, .15, .4] : [.45, .25, .2, .1]; out.total = w[0] * out.steady + w[1] * out.beat + w[2] * out.notes + w[3] * (out.dyn || 0);
+  out.iq = Math.round(Math.max(80, Math.min(160, 72 + 86 * Math.pow(out.total, 1.5) + push))); return out;
+}
+const LEVELS = [[80, 'Pots and Pans Prodigy'], [90, 'Tabletop Tapper'], [100, 'Garage Groover'], [110, 'Pocket Rocket'], [120, 'Beat Boss'], [130, 'Groove Wizard'], [140, 'Superstar Drummer'], [150, 'Human Metronome'], [160, 'Thunder Legend']];
+const levelOf = q => LEVELS.reduce((a, l) => q >= l[0] ? l : a, LEVELS[0]), iqName = () => drums() ? 'Drummer IQ' : 'Groove IQ';
+function badge() { const q = S.iq[S.inst]; $('iq').hidden = q == null; if (q == null) return; const l = levelOf(Math.round(q)), nx = LEVELS[LEVELS.indexOf(l) + 1]; $('iqn').textContent = Math.round(q); $('iql').textContent = l[1]; $('iqt').textContent = iqName(); $('iqb').style.width = (nx ? Math.max(4, (q - l[0]) * 10) : 100) + '%'; $('iqx').textContent = nx ? `${Math.max(1, Math.ceil(nx[0] - q))} to go: ${nx[1]}` : 'Top level'; }
+// One tip, on whatever would help most
+function advice(r, sc) {
+  let k = 0; const by = {}; if (r.marks?.length) for (const n of r.notes) { while (k + 1 < r.marks.length && r.marks[k + 1].t <= n.t + .005) k++; const m = r.marks[k]; (by[m.n] ||= { m, a: [] }).a.push(n); }
+  const parts = Object.values(by), own = parts[0]?.m.tip || 'Slow it down a notch and let the click lead you.', off = Math.round(Math.abs(sc.offset)), pickOne = a => a[Math.floor(Math.random() * a.length)];
+  if (parts.length > 1) { const L = parts.map(p => ({ m: p.m, s: scoreRound(p.a, 0, false) })).sort((a, b) => (a.s?.total || 0) - (b.s?.total || 0)), w = L[0]; if ((w.s?.total || 0) < sc.total - .12) return `${w.m.n.split(/[:,]/)[0]} needs the most love. ${w.m.tip}`; }
+  if (sc.shaped && sc.dyn < .65) return sc.range < 25 ? `Your soft and loud hits were close together. Make the soft ones really soft, with the stick low.` : 'The loud and soft hits are there. Now make the change smoother, a little more each time.';
+  if (sc.hit < .7) return `Don't worry about the ones you missed. ${own}`;
+  if (sc.steady > .6 && sc.beat < .75) return `Really even spacing. You sit about ${off} milliseconds ${sc.offset < 0 ? 'ahead of' : 'behind'} the click, so ${sc.offset < 0 ? 'relax and let it come to you' : 'lean forward just a touch'}.`;
+  if (sc.steady < .68) return own;
+  if (sc.dyn != null && !sc.shaped && sc.dyn < .5) return 'Nice timing. Now try to make every hit the same loudness, by lifting the stick to the same height.';
+  return `${pickOne(['Nice, that was solid.', 'Lovely steady round.', 'That sat right in the pocket.'])} ${own}`;
 }
 
 // Coach: speed up when it's clean, ease off when it isn't, then move to the next section.
-function coach(pct, tight, tip = '') {
-  const e = ex(), v = +$('bpm').value, full = e.song ? 100 : Math.round(e.bpm * 1.25), step = e.song ? 10 : 5, sec = $('sec'); let msg, go = true;
-  if (pct >= 90 && tight >= 40) {
-    if (v < full) { speed(Math.min(full, v + step)); msg = 'Clean. Up to ' + $('bpmv').textContent; }
+function coach(sc, tip) {
+  const e = ex(), v = +$('bpm').value, full = e.song ? 100 : Math.round(e.bpm * 1.25), step = e.song ? 5 : 4, sec = $('sec'); let msg, go = true;
+  if (sc.total >= .55 && sc.hit >= .65) {
+    if (v < full) { speed(Math.min(full, v + step)); msg = 'Up to ' + $('bpmv').textContent; }
     else if (e.song && sec.value !== 'all' && sec.selectedIndex < sec.options.length - 1) { sec.selectedIndex++; speed(70); msg = 'Section done. Next: ' + sec.selectedOptions[0].text; }
     else { msg = 'That is the full speed. Nicely done'; go = false; }
-  } else if (pct < 70 && v > 40) { speed(Math.max(40, v - step)); msg = 'Easing off to ' + $('bpmv').textContent; }
-  else msg = 'Same speed again';
-  if (pct === 0) { msg = 'Nothing heard, so coach has paused'; go = false; }
-  say(msg, go ? `${pct}% hit. Next round starts shortly` : `${pct}% hit`);
-  if (go) { $('play').textContent = 'Stop'; const id = coachT = setTimeout(() => {}, 1e8), wait = new Promise(r => setTimeout(r, 3000)); Promise.all([speak(`${pct}% hit. ${tip} ${msg}.`), wait]).then(() => { if (coachT === id) { clearTimeout(id); coachT = 0; start('play'); } }); } else speak(`${pct ? pct + '% hit. ' + tip : ''} ${msg}.`);
+  } else if ((sc.total < .38 || sc.hit < .45) && v > 40) { speed(Math.max(40, v - step)); msg = 'Easing off to ' + $('bpmv').textContent; }
+  else msg = 'Same speed, one more time';
+  $('sub').textContent = `${iqName()} ${sc.iq}. ${msg}`;
+  if (go) { $('play').textContent = 'Stop'; const id = coachT = setTimeout(() => {}, 1e8), wait = new Promise(r => setTimeout(r, 1500)); Promise.all([speak(`${tip} ${msg}.`), wait]).then(() => { if (coachT === id) { clearTimeout(id); coachT = 0; start('play'); } }); } else speak(`${tip} ${msg}.`);
 }
 
 // ---------- Highway ----------
@@ -839,7 +889,7 @@ const fit = new ResizeObserver(() => { const r = devicePixelRatio || 1; W = cv.c
 const lanes = () => drums() ? LANES.length : INST[S.inst].open.length, laneY = i => H * (i + .5) / lanes();
 let vOff = null;
 function steady() {                      // the audio clock, smoothed, minus a sound delay fixed at the start of the round
-  const p = performance.now() / 1000, d = ctx.currentTime - p; vOff = vOff == null || Math.abs(d - vOff) > .08 ? d : vOff + (d - vOff) * .02;
+  const p = performance.now() / 1000, d = clockOff; vOff = run.vl == null || vOff == null || Math.abs(d - vOff) > .03 ? d : vOff + (d - vOff) * .03;
   run.vl ??= Math.min(.25, ctx.outputLatency || 0); return p + vOff - run.vl;
 }
 function draw() {
@@ -848,9 +898,9 @@ function draw() {
   g.fillStyle = C.ox; g.fillRect(0, 0, W, H);
   const now = run ? steady() : 0, base = run && run.kind !== 'lat' ? run : { ...preview(), t0: 0, nb: 0 };
   const X = v => lx + (v - now) * pps;
-  if (run?.kind !== 'lat') for (let b = Math.max(-4, base.nb - 12); b < base.nb + 60; b++) { const x = X(base.bt(b)); if (x > W) break; if (x < lx) continue; g.fillStyle = b % base.bar ? 'rgba(246,184,195,.1)' : 'rgba(246,184,195,.34)'; g.fillRect(x, 0, 2, H); }
-  for (let i = 0; i < n; i++) { const y = laneY(i); g.fillStyle = C.pink; g.globalAlpha = drums() ? .25 : .55; const th = drums() ? 2 : 1 + i * (S.inst === 'bass' ? 1.1 : .6); g.fillRect(0, y - th / 2, W, th); g.globalAlpha = 1; }
-  if (run?.kind !== 'lat') { g.textBaseline = 'top'; g.textAlign = 'left'; g.font = '600 15px Gabarito,system-ui'; g.fillStyle = C.pale; const ms = base.marks || []; ms.forEach((q, i) => { const x = X(q.t), nx = ms[i + 1] ? X(ms[i + 1].t) : 1e9; if (x > W || nx < lx) return; const at = Math.min(Math.max(x, lx) + 6, nx - g.measureText(q.n).width - 8); g.fillText(q.n, at, 3); }); }
+  if (run?.kind !== 'lat') for (let b = Math.max(-4, base.nb - 12); b < base.nb + 60; b++) { const x = X(base.bt(b)); if (x > W) break; if (x < lx) continue; g.fillStyle = b % base.bar ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.2)'; g.fillRect(x, 0, 2, H); }
+  for (let i = 0; i < n; i++) { const y = laneY(i); g.fillStyle = C.pale; g.globalAlpha = drums() ? .1 : .35; const th = drums() ? 2 : 1 + i * (S.inst === 'bass' ? 1.1 : .6); g.fillRect(0, y - th / 2, W, th); g.globalAlpha = 1; }
+  if (run?.kind !== 'lat') { g.textBaseline = 'top'; g.textAlign = 'left'; g.font = '600 15px Instrument Sans,system-ui'; g.fillStyle = C.pale; const ms = base.marks || []; ms.forEach((q, i) => { const x = X(q.t), nx = ms[i + 1] ? X(ms[i + 1].t) : 1e9; if (x > W || nx < lx) return; const at = Math.min(Math.max(x, lx) + 6, nx - g.measureText(q.n).width - 8); g.fillText(q.n, at, 3); }); }
   g.textBaseline = 'middle'; g.textAlign = 'center';
   const R = Math.min(20, H / n * .4);
   if (run?.kind !== 'lat') for (const q of base.notes) {
@@ -860,15 +910,15 @@ function draw() {
     const r = R * (st && st !== 'miss' ? 1 + Math.min(.5, age * 1.5) : 1);
     g.fillStyle = !st ? C.pink : { ok: C.ok, early: C.early, late: C.late, wrong: C.red, miss: C.deep }[st];
     const col = g.fillStyle; for (const [sn, fv] of q.fr || [[q.lane + 1, q.fret]]) { const y = laneY(sn - 1); g.fillStyle = col;
-    g.beginPath(); if (q.drum && q.g) { const hw = Math.max(3, Math.min(r, q.g * pps * .38)); g.roundRect(x - hw, y - r, hw * 2, r * 2, Math.min(hw, 8)); } else g.arc(x, y, r, 0, 7); g.fill();
+    g.beginPath(); if (q.drum && q.g) { const hw = Math.max(3, Math.min(r, q.g * pps * .38)); const tall = q.dy == null ? r : r * (.22 + .78 * q.dy); g.roundRect(x - hw, y - tall, hw * 2, tall * 2, Math.min(hw, tall, 8)); } else g.arc(x, y, r, 0, 7); g.fill();
     if (st === 'miss') { g.strokeStyle = C.pink; g.lineWidth = 2; g.stroke(); }
-    if (!q.drum) { g.fillStyle = st === 'miss' || st === 'wrong' ? C.pale : C.ox; g.font = `800 ${Math.round(R * 1.05)}px Gabarito,system-ui`; g.fillText(fv, x, y + 1); } }
+    if (!q.drum) { g.fillStyle = st === 'miss' || st === 'wrong' ? C.pale : C.ox; g.font = `700 ${Math.round(R * 1.05)}px Instrument Sans,system-ui`; g.fillText(fv, x, y + 1); } }
     g.globalAlpha = 1;
   }
-  g.fillStyle = C.deep; g.fillRect(0, 0, lx - R - 14, H); g.fillStyle = C.red; g.fillRect(lx - 2, 0, 4, H);
+  g.fillStyle = C.ox; g.fillRect(0, 0, lx - R - 14, H); g.fillStyle = C.red; g.fillRect(lx - 2, 0, 4, H);
   for (let i = 0; i < n; i++) {
     const y = laneY(i), l = LANES[i], on = drums() && t - (flash[l.id] || 0) < 150;
-    g.fillStyle = on ? C.ok : C.pale; g.textAlign = 'left'; g.font = '600 16px Gabarito,system-ui';
+    g.fillStyle = on ? C.ok : C.pale; g.textAlign = 'left'; g.font = '600 16px Instrument Sans,system-ui';
     g.fillText(drums() ? l.n : noteName(INST[S.inst].open[i]), 10, y);
   }
   if (run) { const b = Math.ceil((run.t0 - now) / run.beat - .001); if (b > 0 && b <= 4) say(String(5 - b), run.kind === 'lat' ? 'Play on every click after 4' : 'Count in'); else if (b <= 0 && /^[1-4]$/.test($('say').firstChild.data)) say('Play', ''); }
@@ -934,8 +984,8 @@ function marks() {
 function show() {
   const d = drums(); document.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === S.inst));
   if (!list()[S.ex[S.inst] || 0]) S.ex[S.inst] = 0; $('ex').replaceChildren(...list().map((e, i) => new Option(e.n, i))); $('ex').value = S.ex[S.inst] || 0; pickSong();
-  tempo(S.bpm[S.inst] || (ex().song ? 70 : ex().bpm)); for (const k of ['band', 'rec', 'coach', 'voice']) $(k).setAttribute('aria-pressed', S[k]); $('scanBtn').hidden = d; $('sheetBox').hidden = true; $('clef').value = S.inst === 'bass' ? 'bass' : 'treble'; $('click').setAttribute('aria-pressed', S.click); $('guide').setAttribute('aria-pressed', S.guide);
-  $('sh').textContent = d ? 'Set up your kit' : 'Set up your ' + S.inst; $('teach').hidden = d; $('padsBox').hidden = !d; $('monBox').hidden = !d; $('mw').hidden = !d || !!navigator.requestMIDIAccess || self !== top || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 1; $('heard').hidden = true;
+  tempo(S.bpm[S.inst] || (ex().song ? 70 : ex().bpm)); badge(); for (const k of ['band', 'rec', 'coach', 'voice', 'dyn']) $(k).setAttribute('aria-pressed', S[k]); $('scanBtn').hidden = d; $('sheetBox').hidden = true; $('clef').value = S.inst === 'bass' ? 'bass' : 'treble'; $('click').setAttribute('aria-pressed', S.click); $('guide').setAttribute('aria-pressed', S.guide);
+  $('wh').textContent = 'Connect your ' + S.inst; $('teach').hidden = d; $('padsBox').hidden = !d; $('monBox').hidden = !d; $('mw').hidden = !d || !!navigator.requestMIDIAccess || self !== top || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 1; $('heard').hidden = true;
   $('cHelp').textContent = d ? 'Connect the drum module by USB or Bluetooth MIDI. With no kit, use keys F, J, B, K, I, U, Y and H, or tap the lane names.' : 'Use a USB audio interface, or an amp with a USB output. Wear headphones, so the click stays out of the signal.';
   $('meter').hidden = d || !connected[S.inst]; $('dev').hidden = true; $('conn').textContent = !d && connected[S.inst] ? 'Disconnect' : 'Connect'; $('cStat').textContent = connected[S.inst] ? 'Connected.' : ''; marks();
 }
@@ -949,8 +999,17 @@ function pickSong() {                    // sections and buttons for the chosen 
   sec.append(new Option('Whole part', 'all'));
 }
 document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (lesson) teachEnd(true); stop(); S.inst = b.dataset.i; store(); show(); });
-$('setupBtn').onclick = () => $('setup').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-$('play').onclick = () => { unlock(); if (run || coachT) { stop(); say('Ready when you are', ''); return; } if (lesson) teachEnd(true); if (!connected[S.inst] && !drums()) { say('Connect your ' + S.inst + ' first', 'Use Set up below, or watch the demo.'); return; } start('play', true); };
+// Menu, and the connect page that greets you until a device is connected
+const root = document.documentElement;
+function menu(on, id) { if (root.classList.contains('first')) return; root.classList.toggle('open', on); $('menuBtn').setAttribute('aria-expanded', on); if (on && id) { document.querySelectorAll('#menu details').forEach(d => d.open = d.id === id); } if (on) $('menuX').focus({ preventScroll: true }); }
+const enter = () => { if (run?.kind === 'lat') stop(); root.classList.remove('first'); scrollTo(0, 0); };
+$('menuBtn').onclick = () => menu(true); $('menuX').onclick = $('shade').onclick = $('goSong').onclick = () => menu(false); $('chip').onclick = () => menu(true, 'dev-d'); $('go').onclick = $('later').onclick = enter;
+addEventListener('keydown', e => e.key === 'Escape' && root.classList.contains('open') && menu(false));
+function status() { const on = !!connected[S.inst]; $('chip').classList.toggle('on', on); const t = on ? devName[S.inst] || 'Connected' : S.inst === 'drums' ? 'No kit connected' : 'Not connected'; if ($('chip').textContent !== t) $('chip').textContent = t; $('go').hidden = !on; $('later').hidden = on; $('latBox').hidden = root.classList.contains('first') && !on; $('monBox').hidden = !drums() || (root.classList.contains('first') && !on); }
+setInterval(status, 300);
+root.classList.add('first');
+if (S.auto && S.inst === 'drums' && navigator.requestMIDIAccess) connect().then(() => connected.drums && enter()).catch(() => {});
+$('play').onclick = () => { unlock(); if (run || coachT) { stop(); say('Ready when you are', ''); return; } if (lesson) teachEnd(true); if (!connected[S.inst] && !drums()) { say('Connect your ' + S.inst + ' first', 'Or press Demo to see how it works.'); menu(true, 'dev-d'); return; } start('play', true); };
 $('demo').onclick = () => { if (lesson) teachEnd(true); start('demo', true); };
 $('ex').onchange = e => { stop(); S.ex[S.inst] = +e.target.value; delete S.bpm[S.inst]; pickSong(); tempo(ex().song ? 70 : ex().bpm); $('partL').hidden = true; store(); };
 $('sec').onchange = stop;
@@ -958,7 +1017,7 @@ $('bpm').oninput = e => { stop(); S.bpm[S.inst] = +e.target.value; tempo(e.targe
 $('reps').onchange = stop;
 $('voice').onclick = () => { S.voice = !S.voice; $('voice').setAttribute('aria-pressed', S.voice); store(); voiceList(); S.voice ? speak('Voice on. I will call out each rhythm and give you a tip after every round.') : hush(); };
 $('vox').onchange = e => { S.vox = e.target.value; store(); speak('This is how I sound.'); };
-for (const k of ['click', 'guide', 'band', 'rec', 'coach']) $(k).onclick = () => { S[k] = !S[k]; $(k).setAttribute('aria-pressed', S[k]); store(); };
+for (const k of ['click', 'guide', 'band', 'rec', 'coach', 'dyn']) $(k).onclick = () => { S[k] = !S[k]; $(k).setAttribute('aria-pressed', S[k]); store(); };
 $('conn').onclick = () => !drums() && connected[S.inst] ? (stop(), disconnect()) : connect(); $('mw').onclick = () => location.href = 'midiweb://open-url?url=' + encodeURIComponent(location.href.split('#')[0]) + '&fullscreen=1';
 $('dev').onchange = e => connect(e.target.value);
 $('mRec').onclick = () => {
@@ -980,7 +1039,7 @@ let midi = null, sheet = null, sel = null;
 function addSong(o) {
   stop(); const i = S.songs.findIndex(x => x.id === o.id); if (i >= 0) S.songs[i] = o; else S.songs.push(o);
   S.ex[S.inst] = list().indexOf(o); delete S.bpm[S.inst]; const before = localStorage.pocket; store();
-  show(); say('Ready when you are', o.n);
+  show(); $('goSong').hidden = false; say('Ready when you are', o.n);
 }
 const isGtr = p => p.ch !== 9 && !(p.prog >= 32 && p.prog < 40) && !/bass/i.test(p.name) && (p.prog >= 24 && p.prog < 32 || /guit|gtr/i.test(p.name));
 function fromMidi(pi) {
@@ -1051,7 +1110,7 @@ $('fImg').onchange = async e => {
 const nm = n => stepToMidi(n.st, $('clef').value, +$('key').value, n.acc);
 function drawSheet() {
   const s = $('sheet'), { W, H, bin, D } = sheet; s.width = W; s.height = H; const q = s.getContext('2d'), im = q.createImageData(W, H); for (let i = 0; i < bin.length; i++) { const v = bin[i] ? 60 : 255; im.data.set([v, v ? v : 0, v, 255], i * 4); } q.putImageData(im, 0, 0);
-  q.font = `800 ${D * 1.15}px Gabarito,system-ui`; q.textAlign = 'center'; for (const n of sheet.notes) { q.strokeStyle = n === sel ? C.ox : C.red; q.lineWidth = n === sel ? 5 : 2.5; q.beginPath(); q.arc(n.x, n.y, D * .95, 0, 7); q.stroke(); q.fillStyle = q.strokeStyle; q.fillText(noteName(nm(n)) + ({ .25: ' 1/16', .5: ' 1/8', 1: '', 2: ' 1/2', 4: ' 1/1' }[n.beats]), n.x, sheet.staves[n.staff].y + D * 6.6 + (sheet.notes.filter(z => z.staff === n.staff).indexOf(n) % 2) * D * 1.2); }
+  q.font = `700 ${D * 1.15}px Instrument Sans,system-ui`; q.textAlign = 'center'; for (const n of sheet.notes) { q.strokeStyle = n === sel ? C.ox : C.red; q.lineWidth = n === sel ? 5 : 2.5; q.beginPath(); q.arc(n.x, n.y, D * .95, 0, 7); q.stroke(); q.fillStyle = q.strokeStyle; q.fillText(noteName(nm(n)) + ({ .25: ' 1/16', .5: ' 1/8', 1: '', 2: ' 1/2', 4: ' 1/1' }[n.beats]), n.x, sheet.staves[n.staff].y + D * 6.6 + (sheet.notes.filter(z => z.staff === n.staff).indexOf(n) % 2) * D * 1.2); }
 }
 $('sheet').onclick = e => { const k = sheet.W / $('sheet').clientWidth, x = e.offsetX * k, y = e.offsetY * k, D = sheet.D; sel = sheet.notes.find(n => Math.hypot(n.x - x, n.y - y) < D * 1.1) || null; if (!sel) { const i = sheet.staves.reduce((b, s, j) => Math.abs(s.y + 2 * D - y) < Math.abs(sheet.staves[b].y + 2 * D - y) ? j : b, 0), st = Math.round(8 - (y - sheet.staves[i].y) / D * 2); if (st < -8 || st > 16) return; sel = { staff: i, x, y: sheet.staves[i].y + (8 - st) * D / 2, st, beats: 1, acc: 0 }; sheet.notes.push(sel); sheet.notes.sort((a, b) => a.staff - b.staff || a.x - b.x); } drawSheet(); };
 const edit = f => () => { if (!sel) { oStat('Tap a note on the page first.'); return; } f(); drawSheet(); };
@@ -1066,6 +1125,6 @@ $('mk').onclick = () => {
 };
 
 show(); draw();
-window.pocketDebug = { get run() { return run; }, coach, hit, ex, parseBle, takeToMidi, now: () => ctx.currentTime, steady, bars: () => rounds() * loopBars() };
+window.pocketDebug = { get run() { return run; }, scoreRound, levelOf, coach, hit, ex, parseBle, takeToMidi, now: () => ctx.currentTime, steady, bars: () => rounds() * loopBars() };
 }
 </script></body></html>
