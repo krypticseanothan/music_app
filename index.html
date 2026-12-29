@@ -7,6 +7,7 @@
 /* Shell pink guitar finish, oxblood stage. One palette in both themes. */
 :root{--pink:#f6b8c3;--pale:#fde3e6;--ox:#3a0b18;--deep:#260610;--red:#d92b3a;--ok:#a8f0cf;--early:#ffd668;--late:#86cfff}
 *{box-sizing:border-box;min-width:0}
+html{overflow-x:hidden;overscroll-behavior:none;touch-action:manipulation}
 body{margin:0;background:var(--pink);color:var(--ox);color-scheme:light;font:16px/1.5 Gabarito,"Avenir Next",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p{margin:0}h1,h2{font-weight:800;line-height:1.05}
 .w{max-width:1240px;margin:auto;padding-inline:16px}
@@ -527,7 +528,7 @@ const EX = {
   { n: 'Sixteenth hats', bpm: 65, per: 4, d: { hat: 'xxxxxxxxxxxxxxxx', snare: '....x.......x...', kick: 'x.....x.x.......' } },
   { n: 'Beat with a fill', bpm: 80, per: 2, d: { crash: 'x...............', hat: '.xxxxxxxxxxx....', snare: '..x...x...x.xx..', tom1: '..............x.', tom3: '...............x', kick: 'x...x...x.......' } }]
 };
-// Rhythm ladder: all eight pieces in turn, 20 bars each, two bars per rhythm. 100% speed is 80 bpm.
+// Drum rhythms. 100% speed is 80 bpm.
 const grid = p => [...p].flatMap((c, i) => c === 'x' ? [i / 4] : []), even = per => Array.from({ length: 4 * per }, (_, i) => i / per);
 const RHYTHMS = [                        // name, beats hit in one bar, spoken cue, and what to say when it goes wrong
   ['Quarters', even(1), 'Quarters', 'Put each hit right on the click, so the click seems to disappear.'],
@@ -540,18 +541,20 @@ const RHYTHMS = [                        // name, beats hit in one bar, spoken c
   ['Syncopation 1: 3-3-2', grid('x..x..x.x..x..x.'), 'Syncopation one. Three, three, two', 'Count one two three, one two three, one two, in even sixteenths.'],
   ['Syncopation 2: clave', grid('x..x..x...x.x...'), 'Syncopation two. Clave', 'Keep counting through the gaps. The rests matter as much as the hits.'],
   ['Syncopation 3: busy', grid('x..xx.x..x.xx.x.'), 'Syncopation three', 'Slow it down and count every sixteenth, even the ones you skip.']];
-EX.drums.unshift((() => {
+// One exercise per rhythm: 20 bars on each of the eight pieces, then 4 bars on each as a tour of the kit.
+const PIECES = ['snare', 'tom1', 'tom2', 'tom3', 'hat', 'crash', 'ride', 'kick'];
+function drill(name, id, block) {        // block: the bars played on one piece, as [rhythm, bars]
   const beat = 60 / 80, ev = [], marks = [], secs = []; let bar = 0;
-  for (const id of ['snare', 'tom1', 'tom2', 'tom3', 'hat', 'crash', 'ride', 'kick']) {
-    const lane = LANES.findIndex(l => l.id === id), a = bar * 4 * beat;
-    for (const [n, hits, cue, tip] of RHYTHMS) { marks.push({ s: bar * 4 * beat, n, cue, tip }); for (let r = 0; r < 2; r++, bar++) for (const h of hits) ev.push({ s: (bar * 4 + h) * beat, lane }); }
-    secs.push({ n: LANES[lane].n, a, b: bar * 4 * beat });
-  }
-  return { n: 'Rhythm ladder', song: true, id: 'ladder', inst: 'drums', base: 80, ev, marks, secs, beats: Array.from({ length: bar * 4 }, (_, i) => i * beat), bar: 4, dur: bar * 4 * beat };
-})());
-if (!S.v) {                              // older saves had one lane for all toms
+  const lay = (p, bl, cue) => { const lane = LANES.findIndex(l => l.id === p); for (const [[n, hits, c, tip], bars] of bl) { marks.push({ s: bar * 4 * beat, n: cue ? LANES[lane].n : n, cue: cue ? LANES[lane].n : c, tip, r: n }); for (let r = 0; r < bars; r++, bar++) for (const h of hits) ev.push({ s: (bar * 4 + h) * beat, lane }); } };
+  for (const p of PIECES) { const a = bar * 4 * beat; lay(p, block); secs.push({ n: LANES.find(l => l.id === p).n, a, b: bar * 4 * beat }); }
+  if (block.length === 1) { const a = bar * 4 * beat; for (const p of PIECES) lay(p, [[block[0][0], 4]], true); secs.push({ n: 'Around the kit', a, b: bar * 4 * beat }); }
+  return { n: name, song: true, id, inst: 'drums', base: 80, ev, marks, secs, beats: Array.from({ length: bar * 4 }, (_, i) => i * beat), bar: 4, dur: bar * 4 * beat };
+}
+EX.drums.unshift(...RHYTHMS.map((r, i) => drill(r[0], 'r' + i, [[r, 20]])), drill('All rhythms mixed', 'ladder', RHYTHMS.map(r => [r, 2])));
+if (S.v !== 2) { if (!S.v) {                              // older saves had one lane for all toms
   for (const o of S.songs) if (o.inst === 'drums') for (const e of o.ev) e.lane = e.lane > 3 ? e.lane + 2 : e.lane;
-  for (const k in S.map) if (S.map[k] === 'tom') S.map[k] = 'tom1'; S.v = 1; delete S.ex.drums; delete S.bpm.drums; store();
+  for (const k in S.map) if (S.map[k] === 'tom') S.map[k] = 'tom1'; }
+  S.v = 2; delete S.ex.drums; delete S.bpm.drums; store();
 }
 const drums = () => S.inst === 'drums';
 const list = () => [...EX[S.inst], ...S.songs.filter(x => x.inst === S.inst)];
@@ -718,14 +721,14 @@ function fromDet(m) {
 // ---------- Playing a round ----------
 let run = null, live = [], flash = {};
 const TIGHT = .025, WIN = .12;
-async function start(kind) {
+async function start(kind, tapped) {
   stop(); await audio();
   const slow = ex().song && S.rec && recs[ex().id] ? slowed() : null, beat = beatLen(), t0 = ctx.currentTime + .25 + 4 * beat, ch = build(t0, rounds());
   run = { kind, ...ch, t0, beat, next: 0, nb: -4, nx: 0, extra: 0, src: [], win: Math.min(WIN, ch.gap * .48), lat: kind === 'demo' ? 0 : (S.lat[S.inst] || 0) };
   if (kind === 'demo') ch.notes.forEach((n, i) => { n.demo = n.t + (Math.random() + Math.random() - 1) * .045 + .006; n.skip = i % 13 === 12; });
   if (slow) for (let q = 0; q < ch.reps; q++) { const s = ctx.createBufferSource(); s.buffer = slow; s.connect(master); s.start(t0 + q * ch.L); run.src.push(s); }
   else if (S.band) run.useBand = true;
-  if ($('stage').getBoundingClientRect().top < -4 || innerHeight < $('hw').getBoundingClientRect().bottom) $('stage').scrollIntoView();
+  if (tapped) if ($('stage').getBoundingClientRect().top < -4 || innerHeight < $('hw').getBoundingClientRect().bottom) $('stage').scrollIntoView();
   $('play').textContent = 'Stop'; $('demo').disabled = true; $('strip').replaceChildren(); $('nums').replaceChildren();
 }
 let coachT = 0;
@@ -811,9 +814,9 @@ function review(r) {
   if (!r.marks?.length) return null; const by = {}; let k = 0;
   for (const n of r.notes) { while (k + 1 < r.marks.length && r.marks[k + 1].t <= n.t + .005) k++; const m = r.marks[k]; (by[m.n] ||= { m, a: [] }).a.push(n); }
   const L = Object.values(by).map(({ m, a }) => { const g = a.filter(n => ['ok', 'early', 'late'].includes(n.state)).map(n => n.dt * 1000), mean = g.reduce((x, y) => x + y, 0) / (g.length || 1), sd = Math.sqrt(g.reduce((x, y) => x + (y - mean) ** 2, 0) / (g.length || 1)), hit = g.length / a.length; return { m, hit, mean, sd, bad: (1 - hit) * 100 + Math.max(0, Math.abs(mean) - 12) * 1.2 + Math.max(0, sd - 15) }; }).sort((a, b) => b.bad - a.bad), w = L[0], nm = w.m.n.split(/[:,]/)[0], verb = /s$/.test(nm) && !/^Sync/.test(nm) ? 'were' : 'was';
-  if (w.bad < 6) return { text: 'Every rhythm was solid, right through.', clean: true };
+  const one = L.length === 1; if (w.bad < 6) return { text: one ? 'Solid, right through.' : 'Solid all the way round.', clean: true };
   const why = w.hit < .85 ? `you hit ${Math.round(w.hit * 100)}%` : Math.abs(w.mean) > 14 ? `you ${w.mean < 0 ? 'rushed' : 'dragged'} by ${Math.round(Math.abs(w.mean))} ms` : 'the spacing was uneven';
-  return { text: `${nm} ${verb} your weakest: ${why}. ${w.m.tip}` };
+  return { text: one ? `${why[0].toUpperCase() + why.slice(1)}. ${w.m.tip}` : `${nm} ${verb} your weakest: ${why}. ${w.m.tip}` };
 }
 
 // Coach: speed up when it's clean, ease off when it isn't, then move to the next section.
@@ -834,11 +837,16 @@ function coach(pct, tight, tip = '') {
 const cv = $('hw'), g = cv.getContext('2d'); let W = 0, H = 0;
 const fit = new ResizeObserver(() => { const r = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); drawStrip(); }); fit.observe(cv);
 const lanes = () => drums() ? LANES.length : INST[S.inst].open.length, laneY = i => H * (i + .5) / lanes();
+let vOff = null;
+function steady() {                      // the audio clock, smoothed, minus a sound delay fixed at the start of the round
+  const p = performance.now() / 1000, d = ctx.currentTime - p; vOff = vOff == null || Math.abs(d - vOff) > .08 ? d : vOff + (d - vOff) * .02;
+  run.vl ??= Math.min(.25, ctx.outputLatency || 0); return p + vOff - run.vl;
+}
 function draw() {
   requestAnimationFrame(draw); if (!W) return;
   const n = lanes(), lx = Math.max(92, Math.min(W * .2, 200)), pps = Math.max(110, Math.min(230, W * .2)) * (.75 / beatLen()) * (ex().base ? 1.7 : 1) * (W < 600 ? .9 : 1), t = performance.now();
   g.fillStyle = C.ox; g.fillRect(0, 0, W, H);
-  const now = run ? ctx.currentTime - (ctx.outputLatency || 0) : 0, base = run && run.kind !== 'lat' ? run : { ...preview(), t0: 0, nb: 0 };
+  const now = run ? steady() : 0, base = run && run.kind !== 'lat' ? run : { ...preview(), t0: 0, nb: 0 };
   const X = v => lx + (v - now) * pps;
   if (run?.kind !== 'lat') for (let b = Math.max(-4, base.nb - 12); b < base.nb + 60; b++) { const x = X(base.bt(b)); if (x > W) break; if (x < lx) continue; g.fillStyle = b % base.bar ? 'rgba(246,184,195,.1)' : 'rgba(246,184,195,.34)'; g.fillRect(x, 0, 2, H); }
   for (let i = 0; i < n; i++) { const y = laneY(i); g.fillStyle = C.pink; g.globalAlpha = drums() ? .25 : .55; const th = drums() ? 2 : 1 + i * (S.inst === 'bass' ? 1.1 : .6); g.fillRect(0, y - th / 2, W, th); g.globalAlpha = 1; }
@@ -936,14 +944,14 @@ const tempo = v => { const m = ex().song; $('bpm').min = 40; $('bpm').max = m ? 
 const speed = v => { S.bpm[S.inst] = v; tempo(v); store(); };
 function pickSong() {                    // sections and buttons for the chosen track
   const e = ex(), sec = $('sec'); sec.hidden = !e.song; $('band').hidden = !e.band?.length; $('rec').hidden = !recs[e.id]; $('recBtn').hidden = !e.song || drums() || e.id[0] === 's' || (e.id[0] === 'a' && !!recs[e.id]); $('recBtn').textContent = e.id?.[0] === 'a' ? 'Add the recording again' : 'Match to a recording'; $('rmBtn').hidden = !S.songs.includes(e);
-  sec.replaceChildren(); if (!e.song) return; if (e.secs) { sec.append(...e.secs.map(q => new Option(q.n, q.a + '_' + q.b)), new Option('Every piece', 'all')); return; } const n = 4 * (e.bar || 4), b = e.beats;
+  sec.replaceChildren(); if (!e.song) return; if (e.secs) { sec.append(...e.secs.map(q => new Option(q.n, q.a + '_' + q.b)), ...(e.id === 'ladder' ? [new Option('Every piece', 'all')] : [])); return; } const n = 4 * (e.bar || 4), b = e.beats;
   for (let i = 0; i < b.length; i += n) { const z = b[i + n] ?? e.dur; if (e.ev.some(q => q.s >= b[i] - .02 && q.s < z - .02)) sec.append(new Option(`Bars ${i / e.bar + 1} to ${Math.min(i / e.bar + 4, Math.ceil(b.length / e.bar))}`, b[i] + '_' + z)); }
   sec.append(new Option('Whole part', 'all'));
 }
 document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { if (lesson) teachEnd(true); stop(); S.inst = b.dataset.i; store(); show(); });
 $('setupBtn').onclick = () => $('setup').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-$('play').onclick = () => { unlock(); if (run || coachT) { stop(); say('Ready when you are', ''); return; } if (lesson) teachEnd(true); if (!connected[S.inst] && !drums()) { say('Connect your ' + S.inst + ' first', 'Use Set up below, or watch the demo.'); return; } start('play'); };
-$('demo').onclick = () => { if (lesson) teachEnd(true); start('demo'); };
+$('play').onclick = () => { unlock(); if (run || coachT) { stop(); say('Ready when you are', ''); return; } if (lesson) teachEnd(true); if (!connected[S.inst] && !drums()) { say('Connect your ' + S.inst + ' first', 'Use Set up below, or watch the demo.'); return; } start('play', true); };
+$('demo').onclick = () => { if (lesson) teachEnd(true); start('demo', true); };
 $('ex').onchange = e => { stop(); S.ex[S.inst] = +e.target.value; delete S.bpm[S.inst]; pickSong(); tempo(ex().song ? 70 : ex().bpm); $('partL').hidden = true; store(); };
 $('sec').onchange = stop;
 $('bpm').oninput = e => { stop(); S.bpm[S.inst] = +e.target.value; tempo(e.target.value); store(); };
@@ -1058,6 +1066,6 @@ $('mk').onclick = () => {
 };
 
 show(); draw();
-window.pocketDebug = { get run() { return run; }, coach, hit, ex, parseBle, takeToMidi, now: () => ctx.currentTime, bars: () => rounds() * loopBars() };
+window.pocketDebug = { get run() { return run; }, coach, hit, ex, parseBle, takeToMidi, now: () => ctx.currentTime, steady, bars: () => rounds() * loopBars() };
 }
 </script></body></html>
