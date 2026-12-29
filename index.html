@@ -83,7 +83,7 @@ header h1{font-size:32px;margin-right:auto}
 @media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section id="setup"><div class="w"><h2 id="sh">Set up your guitar</h2><div class="steps">
- <div><h3>Connect</h3><p id="cHelp"></p><button class="go" id="conn">Connect</button><select id="dev" hidden aria-label="Input"></select><div id="meter" hidden><i></i></div><p id="cStat" class="note" role="status"></p></div>
+ <div><h3>Connect</h3><p id="cHelp"></p><button class="go" id="conn">Connect</button><button id="mw" hidden>Open in MIDIWeb</button><select id="dev" hidden aria-label="Input"></select><div id="meter" hidden><i></i></div><p id="cStat" class="note" role="status"></p></div>
  <div><h3>Line up the timing</h3><p>Play one hit on every click, 16 in all. This measures the delay in your gear, so late sound isn't counted as late playing.</p><button id="lat">Start clicks</button><p id="lStat" class="note" role="status"></p></div>
  <div id="teach"><h3>Teach it your sound</h3><p>Play the notes it asks for. It learns to tell your notes apart, then checks itself on notes it hasn't seen.</p><div id="ask" class="big" hidden></div><button id="learn">Start</button><button id="skip" hidden>Skip note</button><button id="save" hidden>Export recordings</button><p id="tStat" class="note" role="status"></p></div>
  <div id="monBox" hidden><h3>See what your kit sends</h3><p>Connect, then hit a pad. If nothing shows here, no hit data is reaching this page.</p><div id="mNow" class="big">Waiting for a hit</div><p id="mLog" class="note" style="white-space:pre-line"></p><button id="mRec">Record</button><button id="mSave" hidden>Save as MIDI</button><p id="mStat" class="note" role="status"></p></div>
@@ -867,7 +867,7 @@ function show() {
   const d = drums(); document.querySelectorAll('[data-i]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === S.inst));
   if (!list()[S.ex[S.inst] || 0]) S.ex[S.inst] = 0; $('ex').replaceChildren(...list().map((e, i) => new Option(e.n, i))); $('ex').value = S.ex[S.inst] || 0; pickSong();
   tempo(S.bpm[S.inst] || (ex().song ? 70 : ex().bpm)); for (const k of ['band', 'rec', 'coach']) $(k).setAttribute('aria-pressed', S[k]); $('scanBtn').hidden = d; $('sheetBox').hidden = true; $('clef').value = S.inst === 'bass' ? 'bass' : 'treble'; $('click').setAttribute('aria-pressed', S.click); $('guide').setAttribute('aria-pressed', S.guide);
-  $('sh').textContent = d ? 'Set up your kit' : 'Set up your ' + S.inst; $('teach').hidden = d; $('padsBox').hidden = !d; $('monBox').hidden = !d; $('heard').hidden = true;
+  $('sh').textContent = d ? 'Set up your kit' : 'Set up your ' + S.inst; $('teach').hidden = d; $('padsBox').hidden = !d; $('monBox').hidden = !d; $('mw').hidden = !d || !!navigator.requestMIDIAccess || self !== top || !/iPhone|iPad|Macintosh/.test(navigator.userAgent) || navigator.maxTouchPoints < 2; $('heard').hidden = true;
   $('cHelp').textContent = d ? 'Connect the drum module by USB or Bluetooth MIDI. With no kit, use keys F, J, B, K, U and I, or tap the lane names.' : 'Use a USB audio interface, or an amp with a USB output. Wear headphones, so the click stays out of the signal.';
   $('meter').hidden = d || !connected[S.inst]; $('dev').hidden = true; $('conn').textContent = !d && connected[S.inst] ? 'Disconnect' : 'Connect'; $('cStat').textContent = connected[S.inst] ? 'Connected.' : ''; marks();
 }
@@ -889,7 +889,8 @@ $('sec').onchange = stop;
 $('bpm').oninput = e => { stop(); S.bpm[S.inst] = +e.target.value; tempo(e.target.value); store(); };
 $('reps').onchange = stop;
 for (const k of ['click', 'guide', 'band', 'rec', 'coach']) $(k).onclick = () => { S[k] = !S[k]; $(k).setAttribute('aria-pressed', S[k]); store(); };
-$('conn').onclick = () => !drums() && connected[S.inst] ? (stop(), disconnect()) : connect(); $('dev').onchange = e => connect(e.target.value);
+$('conn').onclick = () => !drums() && connected[S.inst] ? (stop(), disconnect()) : connect(); $('mw').onclick = () => location.href = 'midiweb://open-url?url=' + encodeURIComponent(location.href.split('#')[0]) + '&fullscreen=1';
+$('dev').onchange = e => connect(e.target.value);
 $('mRec').onclick = () => {
   if (!take) { take = []; $('mRec').textContent = 'Stop recording'; $('mSave').hidden = true; $('mStat').textContent = connected.drums ? 'Recording. Play something.' : 'Recording, but no kit is connected yet.'; return; }
   const t = take; take = null; $('mRec').textContent = 'Record'; if (!t.length) { $('mStat').textContent = 'Nothing arrived from the kit.'; return; }
