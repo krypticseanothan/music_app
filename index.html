@@ -70,7 +70,7 @@ input[type=range]{touch-action:none;accent-color:var(--red);height:46px}
 <div id="pause" hidden><h2>Paused</h2><p>Tap to go on</p><div><button id="resume" hidden>Resume</button><button id="scoreIt">Score it so far</button><button id="again">Start over</button><button id="quit">Quit</button><button id="pLag">Line up sound</button></div></div>
 </main>
 <style>#sync{position:fixed;inset:0;z-index:12;background:var(--ox);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:center;padding:calc(12px + var(--st)) calc(28px + var(--sr)) calc(12px + var(--sb)) calc(28px + var(--sl));overflow-y:auto}#syncPic{position:relative;display:grid;place-items:center;height:240px}#syncDot{width:104px;height:104px;border-radius:50%}#syncRing{position:absolute;width:112px;height:112px;border-radius:50%;border:3px solid var(--pale)}#sync h2{font-size:24px}#sync p{color:var(--mute);margin-top:6px;line-height:1.4}#sync .adj{display:flex;gap:8px;align-items:center;margin:14px 0 4px}#sync .adj button{min-height:52px;min-width:58px;padding:0 10px;font-variant-numeric:tabular-nums}#sync .adj b{min-width:86px;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}#sync .end{display:flex;gap:10px;margin-top:12px}#syncInfo{font-size:12px}</style>
-<div id="sync" hidden><div id="syncPic"><i id="syncRing"></i><i id="syncDot"></i></div><div><h2>Line up sound and picture</h2><p>The circle should light up exactly when you hear the click. If the light comes first, press plus. No sound yet? Tap the screen.</p><div class="adj"><button data-lag="-50">−50</button><button data-lag="-10">−10</button><b class="lagV"></b><button data-lag="10">+10</button><button data-lag="50">+50</button></div><p id="syncHit" role="status"></p><div class="end"><button class="go" id="syncDone">Done</button><button id="syncUse" hidden>Use my hits</button></div><p id="syncInfo"></p></div></div>
+<div id="sync" hidden><div id="syncPic"><i id="syncRing"></i><i id="syncDot"></i></div><div><h2>Line up sound and picture</h2><p>One click in four is <b>high</b>. The <b style="color:var(--red)">red</b> light should land exactly on it. If red comes first, press plus.</p><div class="adj"><button data-lag="-50">−50</button><button data-lag="-10">−10</button><b class="lagV"></b><button data-lag="10">+10</button><button data-lag="50">+50</button></div><p id="syncHit" role="status"></p><div class="end"><button class="go" id="syncDone">Done</button><button id="syncUse" hidden>Use my hits</button><button id="syncNew">Restart sound</button></div><p id="syncInfo"></p></div></div>
 <aside class="sheet" id="pick" aria-label="Exercise options"><header><h2 id="pickN"></h2><button class="icon" data-x aria-label="Close"><svg viewBox="0 0 22 22"><path d="M4 4l14 14M18 4L4 18"/></svg></button></header><p id="about"></p><div id="keyBox" hidden><h3>Starting note</h3><div class="chips" style="align-items:center"><button id="keyDn" aria-label="Lower">−</button><b id="keyN" style="min-width:64px;text-align:center"></b><button id="keyUp" aria-label="Higher">+</button><button id="keyFind">Find it from my voice</button></div></div><div id="secBox"><h3>Part</h3><div class="chips" id="secs"></div></div><div hidden><select id="ex" aria-label="Exercise"></select><select id="sec" aria-label="Section"></select></div>
  <div id="pickGo"><label>Length <select id="reps" aria-label="Round length"><option value="12" selected>12 bars</option><option value="20">20 bars</option><option value="40">40 bars</option></select></label><button id="pShow">Show me</button><button id="pPlay" hidden>Play</button></div></aside>
 
@@ -730,12 +730,12 @@ if (S.v === 4) {                             // the score got stricter above 100
 }
 if (S.v === 7) {                             // the scale got stricter again above 95, so saved scores move with it
   const old = [[0, 80], [.4, 81], [.46, 83], [.65, 92], [.79, 102], [.85, 108], [.9, 118], [.935, 128], [.97, 146], [.99, 160]], back = y => { y = y > 105 ? 105 + (y - 105) / .82 : y; let i = 1; while (i < old.length - 1 && old[i][1] < y) i++; const [a, p] = old[i - 1], [b, q] = old[i]; return Math.max(0, Math.min(1, a + (b - a) * (y - p) / (q - p))); }; for (const k in S.iq) S.iq[k] = Math.round(curve(back(S.iq[k]), .6) * 10) / 10; S.guess = {}; S.gate = {}; S.since = Date.now(); S.v = 8; store(); }
-if (S.v === 8) { if (S.lat.drums != null || S.vis != null) S.needSync = 1; delete S.lat.drums; delete S.vis; S.v = 9; store(); } // the old test could store a wrong delay
+if (S.v === 8 || S.v === 9) { if (S.v === 8 || S.lat.drums != null || S.vis != null) S.needSync = 1; delete S.lat.drums; delete S.vis; S.v = 10; store(); } // the old test could store a wrong delay
 S.mode = S.inst === 'voice' ? 'ex' : 'click';
 if (!(S.v >= 5)) { if (!S.v) {                              // older saves had one lane for all toms
   for (const o of S.songs) if (o.inst === 'drums') for (const e of o.ev) e.lane = e.lane > 3 ? e.lane + 2 : e.lane;
   for (const k in S.map) if (S.map[k] === 'tom') S.map[k] = 'tom1'; }
-  S.v = 9; S.iq = {}; S.guess = {}; S.ex.drums = 1; delete S.bpm.drums; store();
+  S.v = 10; S.iq = {}; S.guess = {}; S.ex.drums = 1; delete S.bpm.drums; store();
 }
 // ---------- Which hand ----------
 // MIDI can't tell hands apart, so each note is given the hand a teacher would ask for, and the player is trusted to use it.
@@ -853,10 +853,8 @@ function build(t0, reps) {               // chart with times in seconds
 
 // ---------- Audio ----------
 let ctx, det, master, demoBus, stream, srcNode, midiOK = false, connected = {}, clockOff = -1e9;
-async function audio() {
-  if (!ctx) {
-    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-    master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination);
+async function listener() {              // finds note starts in the incoming sound. Drums send MIDI, so they never need it, and it can add delay on phones
+  if (det) return;
     const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
     try {
       await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
@@ -871,9 +869,14 @@ async function audio() {
       det.tell = m => Object.assign(p, m);
     }
     det.connect(mute); demoBus = ctx.createGain(); demoBus.connect(det);
+}
+async function audio() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination);
   }
   if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 700))]); syncClock();
-  if (!drums()) det.tell({ len: INST[S.inst].seg });
+  if (!drums()) { await listener(); det.tell({ len: INST[S.inst].seg }); }
 }
 function tone(at, f, dur, vol, type = 'square') {
   const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
@@ -922,6 +925,10 @@ async function connect(id) {
     $('cStat').textContent = e.name === 'NotFoundError' ? 'No audio input found. Plug in your interface or amp and try again.' : "Audio input isn't available here. Allow the microphone if asked. Inside the Claude app it's blocked, so open this page in Safari or Chrome.";
   }
 }
+async function freshSound() {            // throw the sound system away and start a new one
+  const old = ctx; disconnect2(); ctx = det = master = demoBus = null; clk = []; clockOff = -1e9; heardAt.length = 0; try { await old?.close(); } catch {} await audio();
+}
+function disconnect2() { an = null; srcNode?.disconnect(); stream?.getTracks().forEach(t => t.stop()); stream = srcNode = null; connected.guitar = connected.bass = connected.voice = false; }
 function disconnect() { an = null; connected.voice = false; srcNode?.disconnect(); stream?.getTracks().forEach(t => t.stop()); stream = srcNode = null; connected.guitar = connected.bass = false; $('conn').textContent = 'Connect'; $('meter').hidden = true; $('cStat').textContent = 'Disconnected.'; }
 const toCtx = ms => ms / 1000, clock = () => performance.now() / 1000, sched = t => Math.max(ctx.currentTime, t + clockOff); // rounds are timed by the device clock; sched converts to audio time, which phones may stop at any moment
 let padLearn = null; const lastHit = {}, devName = {};
@@ -1027,11 +1034,11 @@ function hit(t, v, vel) {
 }
 // Sound leaves the speaker later than the app asks for it: a little on a phone, a lot over Bluetooth. The picture waits by the same amount, and hits are judged
 // against what was heard. The delay is what the player set, or what "Line up the timing" measured, or what the browser reports.
-const heardAt = []; function reported() { return Math.max(ctx?.outputLatency || 0, heardAt.length > 8 ? med(heardAt) : 0, (ctx?.baseLatency || .01) + .015); }
+const heardAt = []; function reported() { return Math.max(ctx?.outputLatency || 0, heardAt.length > 8 ? Math.min(.35, med(heardAt)) : 0, (ctx?.baseLatency || .01) + .015); }
 function listen() { try { const q = ctx.getOutputTimestamp?.(); if (!q || !(q.performanceTime > 0) || !(q.contextTime > 0)) return; const l = q.performanceTime / 1000 + clockOff - q.contextTime; if (l > 0 && l < .6) { heardAt.push(l); if (heardAt.length > 60) heardAt.shift(); } } catch {} }
-const soundLag = () => Math.min(.9, S.vis != null ? S.vis / 1000 : drums() && S.lat.drums > 0 ? S.lat.drums : reported()), hitLag = () => S.vis != null && drums() ? S.vis / 1000 : S.lat[S.inst] ?? soundLag();
+const soundLag = () => Math.min(1.5, S.vis != null ? S.vis / 1000 : drums() && S.lat.drums > 0 ? S.lat.drums : reported()), hitLag = () => S.vis != null && drums() ? S.vis / 1000 : S.lat[S.inst] ?? soundLag();
 function lagView() { const v = Math.round(soundLag() * 1000); for (const e of document.querySelectorAll('.lagV')) e.textContent = v + ' ms'; }
-function setLag(d) { S.vis = Math.max(0, Math.min(900, Math.round(soundLag() * 100) * 10 + d)); store(); if (run && run.kind !== 'lat') { run.vl = soundLag(); run.lat = hitLag(); } lagView(); }
+function setLag(d) { S.vis = Math.max(0, Math.min(1500, Math.round(soundLag() * 100) * 10 + d)); store(); if (run && run.kind !== 'lat') { run.vl = soundLag(); run.lat = hitLag(); } lagView(); }
 let tickGap = 0, lastTick = clock(); let stuck = { t: -1, at: 0 }, nudge = 0;
 function syncClock() { const c = ctx.currentTime, off = c - clock(); clk.push(off); if (clk.length > 40) clk.shift(); if (clk.length > 4 && clk.slice(-4).every(v => v < clockOff - .03)) clk = clk.slice(-4); clockOff = Math.max(...clk); if (c !== stuck.t) stuck = { t: c, at: clock() }; listen(); }
 function wakeAudio() { if (clock() - nudge < 1) return; if (ctx.state !== 'running') { nudge = clock(); ctx.resume().catch(() => {}); } else if (clock() - stuck.at > 1.2) { nudge = clock(); ctx.suspend().then(() => ctx.resume()).catch(() => {}); } } // says it is running but isn't moving: switch it off and on
@@ -1734,17 +1741,17 @@ const endPaused = () => { const r = run; r.paused = false; if (!r.free) { r.note
 async function latStart() { return syncOpen(); }
 function latHit(t) { const r = run; if (!r?.sync) return; r.hits.push(t); if (r.hits.length > 24) r.hits.shift(); r.said = playedLag(r.hits.map(x => x - r.t0)); syncView(); }
 function playedLag(h) {                  // join in on any click: only where each hit falls between two clicks matters. Clicks are a second apart, so up to 0.85 s can be told apart
-  if (h.length < 6) return null; let x = 0, y = 0; for (const t of h) { x += Math.cos(2 * Math.PI * t); y += Math.sin(2 * Math.PI * t); } const mid = Math.atan2(y, x) / (2 * Math.PI), d = h.map(t => { const v = t - mid; return v - Math.round(v); }), off = med(d), wide = med(d.map(v => Math.abs(v - off))); let lag = mid + off; lag -= Math.floor(lag + .15); return wide > .06 ? { wide } : { lag };
+  if (h.length < 6) return null; let x = 0, y = 0; for (const t of h) { x += Math.cos(2 * Math.PI * t); y += Math.sin(2 * Math.PI * t); } const mid = Math.atan2(y, x) / (2 * Math.PI), d = h.map(t => { const v = t - mid; return v - Math.round(v); }), off = med(d), wide = med(d.map(v => Math.abs(v - off))); let lag = mid + off; lag -= Math.floor(lag + .15); if (soundLag() > .85) lag += Math.round(soundLag() - lag); return wide > .06 ? { wide } : { lag };
 }
 async function syncOpen() {
-  menu(false); sheets(); stop(); await audio(); awake(); const t0 = clock() + .5; run = { kind: 'lat', sync: true, t0, beat: 1, bar: 1, bt: i => t0 + i, nb: 0, end: Infinity, notes: [], src: [], d: [], hits: [], said: null }; tickGap = 0; lastTick = clock(); $('sync').hidden = false; syncView();
+  menu(false); sheets(); stop(); await audio(); awake(); const t0 = clock() + .5; run = { kind: 'lat', sync: true, t0, beat: 1, bar: 4, bt: i => t0 + i, nb: 0, end: Infinity, notes: [], src: [], d: [], hits: [], said: null }; tickGap = 0; lastTick = clock(); $('sync').hidden = false; syncView();
 }
 function syncClose() { $('sync').hidden = true; delete S.needSync; store(); stop(); modeView(); marks(); lagView(); }
 function syncView() {
   const r = run; if (!r?.sync) return; lagView(); const n = r.hits.length, q = r.said; $('syncHit').textContent = n < 1 ? 'You can also hit any drum along with the clicks. Join in whenever you like.' : n < 6 ? `Heard ${n}. Keep going.` : q.lag == null ? 'Those hits are too uneven to use so far. Keep going, or set it by eye.' : `Your hits suggest ${Math.max(0, Math.round(q.lag * 100) * 10)} ms.`; $('syncUse').hidden = q?.lag == null;
   $('syncInfo').textContent = `Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
 }
-function syncPaint() { const now = clock() - soundLag(), s = now - run.t0, f = s - Math.floor(s), hit = s >= 0 ? Math.exp(-f / .11) : 0, el = $('syncDot'); el.style.background = `rgba(157,240,201,${(.1 + .9 * hit).toFixed(3)})`; $('syncRing').style.transform = `scale(${(1 + 1.1 * (1 - f)).toFixed(3)})`; $('syncRing').style.opacity = (.15 + .6 * f).toFixed(3); }
+function syncPaint() { const now = clock() - soundLag(), s = now - run.t0, f = s - Math.floor(s), hit = s >= 0 ? Math.exp(-f / .11) : 0, el = $('syncDot'); one = ((Math.floor(s) % 4) + 4) % 4 === 0; el.style.background = `rgba(${one ? '255,92,80' : '157,240,201'},${(.1 + .9 * hit).toFixed(3)})`; $('syncRing').style.transform = `scale(${(1 + 1.1 * (1 - f)).toFixed(3)})`; $('syncRing').style.opacity = (.15 + .6 * f).toFixed(3); }
 
 // ---------- Setup: learn this instrument ----------
 let lesson = null, rec = [];
@@ -1868,7 +1875,7 @@ $('back').onclick = () => { if (run || coachT) stop(); choosing(true); }; $('nam
 for (const [k, d] of [['slower', -1], ['faster', 1]]) { let h; const go = () => { $('bpm').value = S.click_bpm + d; $('bpm').oninput({ target: $('bpm') }); }; $(k).onpointerdown = () => { go(); h = setTimeout(() => h = setInterval(go, 70), 380); }; for (const e of ['pointerup', 'pointerleave', 'pointercancel']) $(k).addEventListener(e, () => { clearTimeout(h); clearInterval(h); }); $(k).onkeydown = e => (e.key === 'Enter' || e.key === ' ') && go(); }
 document.querySelectorAll('[data-lag]').forEach(b => b.onclick = e => { e.stopPropagation(); setLag(+b.dataset.lag); }); setInterval(() => { if (run?.sync) syncView(); else if (root.classList.contains('open')) lagView(); }, 400);
 $('sync').addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
-$('pLag').onclick = () => syncOpen(); $('syncDone').onclick = syncClose; $('syncUse').onclick = () => { const q = run?.said?.lag; if (q == null) return; S.lat[S.inst] = q; if (drums()) S.vis = Math.max(0, Math.min(900, Math.round(q * 100) * 10)); store(); syncView(); };
+$('pLag').onclick = () => syncOpen(); $('syncNew').onclick = async () => { await freshSound(); syncOpen(); }; $('syncDone').onclick = syncClose; $('syncUse').onclick = () => { const q = run?.said?.lag; if (q == null) return; S.lat[S.inst] = q; if (drums()) S.vis = Math.max(0, Math.min(1500, Math.round(q * 100) * 10)); store(); syncView(); };
 $('resume').onclick = resume; $('scoreIt').onclick = endPaused; $('quit').onclick = () => { stop(); $('card').hidden = true; modeView(); }; $('again').onclick = () => { const k = run.kind; stop(); start(k, true); };
 // Playing: a tap anywhere pauses at once. Otherwise a sideways swipe changes page.
 $('cEx').onclick = () => { stop(); $('card').hidden = true; say('Ready when you are', ''); modeView(); };
@@ -2009,6 +2016,6 @@ async function storyView(keep) {
   if (keep) $('story').scrollTop = storyAt;
 }
 $('storyBtn').onclick = () => { menu(false); storyView(); };
-window.pocketDebug = { playedLag, syncOpen, soundLag, hitLag, setLag, heardAt, TALK, talkNew, talkSee, talkPick, catsOf, dayCard, loudOf, usual: () => S.loud, history, storyView, forYouK: forYou, recentSources, engrave,  tempoQ: () => tempoQ(), talk: () => S.talk, gates: () => S.gate, sing: () => S.sing, lastSing: () => lastSing, startSing, pitchOf, hzToM, teach: () => S.teach, STR, SHAPES, JAZZY, chart, chordOf, shape, list, midiOf, start, pause, resume, curve, trimExtras, handLine, build, page,  outlook, signature, compareHabits, remember, guessFrom, guessLearn, hab: () => S.hab, guess: () => S.guess, get run() { return run; }, scoreRound, Pulse, findPauses, betweenDrums, forYou, skill: () => S.skill, levelOf, coach, hit, ex, parseBle, takeToMidi, now: clock, audio: () => ctx, steady, bars: () => rounds() * loopBars() };
+window.pocketDebug = { freshSound, hasDetector: () => !!det, playedLag, syncOpen, soundLag, hitLag, setLag, heardAt, TALK, talkNew, talkSee, talkPick, catsOf, dayCard, loudOf, usual: () => S.loud, history, storyView, forYouK: forYou, recentSources, engrave,  tempoQ: () => tempoQ(), talk: () => S.talk, gates: () => S.gate, sing: () => S.sing, lastSing: () => lastSing, startSing, pitchOf, hzToM, teach: () => S.teach, STR, SHAPES, JAZZY, chart, chordOf, shape, list, midiOf, start, pause, resume, curve, trimExtras, handLine, build, page,  outlook, signature, compareHabits, remember, guessFrom, guessLearn, hab: () => S.hab, guess: () => S.guess, get run() { return run; }, scoreRound, Pulse, findPauses, betweenDrums, forYou, skill: () => S.skill, levelOf, coach, hit, ex, parseBle, takeToMidi, now: clock, audio: () => ctx, steady, bars: () => rounds() * loopBars() };
 }
 </script></body></html>
