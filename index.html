@@ -123,7 +123,7 @@ input[type=range]{touch-action:none;accent-color:var(--red);height:46px}
  <div id="welcome"><h2 id="wh">Connect your drums</h2><p>Plug in, press Connect, and play something.</p></div>
  <div class="seg" role="group" aria-label="Instrument"><button data-i="guitar">Guitar</button><button data-i="bass">Bass</button><button data-i="drums">Drums</button><button data-i="voice">Voice</button></div>
  <button id="storyBtn" class="later" style="width:100%;margin:4px 0 10px">Your progress</button>
- <details id="who-d" open><summary>Player</summary><div class="in"><p id="pNow"></p><div id="pList" class="row"></div><form id="pForm"><input id="pName" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Your name" aria-label="Player name"><button>Save</button></form><p id="pMsg" class="note" role="status"></p><div class="row later"><button id="pCsv">Download stats (CSV)</button><button id="pDel">Remove this player</button></div></div></details>
+ <details id="who-d" open><summary>Player</summary><div class="in"><p id="pNow"></p><div id="pList" class="row"></div><form id="pForm"><input id="pName" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Your name" aria-label="Player name"><button>Save</button></form><p id="pMsg" class="note" role="status"></p><div class="row later"><button id="pAll">Save progress file</button><button id="pCsv">Download stats (CSV)</button><button id="pDel">Remove this player</button></div></div></details>
  <details id="dev-d" open><summary>Your device</summary><div class="in steps">
   <div><h3 id="sh">Connect</h3><p id="cHelp"></p><button class="go" id="conn">Connect</button><button id="mw" hidden>Open in MIDIWeb</button><select id="dev" hidden aria-label="Input"></select><div id="meter" hidden><i></i></div><p id="cStat" class="note" role="status"></p></div>
   <div id="monBox" hidden><h3>What your kit sends</h3><div id="mNow" class="big" style="margin-top:6px">Waiting for a hit</div><p id="mLog" class="note later" style="white-space:pre-line"></p><button id="mRec" class="later">Record</button><button id="mSave" hidden>Save as MIDI</button><p id="mStat" class="note later" role="status"></p></div>
@@ -1766,7 +1766,7 @@ async function syncOpen() {
 function syncClose() { $('sync').hidden = true; delete S.needSync; store(); stop(); modeView(); marks(); lagView(); }
 function syncView() {
   const r = run; if (!r?.sync) return; lagView(); const n = r.hits.length, q = r.said; $('syncHit').textContent = n < 1 ? 'You can also hit any drum along with the clicks. Join in whenever you like.' : n < 6 ? `Heard ${n}. Keep going.` : q.lag == null ? 'Those hits are too uneven to use so far. Keep going, or set it by eye.' : `Your hits suggest ${Math.max(0, Math.round(q.lag * 100) * 10)} ms.`; $('syncUse').hidden = q?.lag == null;
-  $('syncInfo').textContent = `Version 17. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
+  $('syncInfo').textContent = `Version 18. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
 }
 function syncPaint() { const now = clock() - soundLag(), s = now - run.t0, f = s - Math.floor(s), hit = s >= 0 ? Math.exp(-f / .11) : 0, el = $('syncDot'); one = ((Math.floor(s) % 4) + 4) % 4 === 0; el.style.background = `rgba(${one ? '255,92,80' : '157,240,201'},${(.1 + .9 * hit).toFixed(3)})`; $('syncRing').style.transform = `scale(${(1 + 1.1 * (1 - f)).toFixed(3)})`; $('syncRing').style.opacity = (.15 + .6 * f).toFixed(3); }
 
@@ -1864,6 +1864,21 @@ $('pForm').onsubmit = e => {
   if (first) S.log.forEach(r => r[1] = n); players.push(n); try { localStorage['pocket:players'] = JSON.stringify(players); localStorage[slot(n)] = JSON.stringify(fresh); if (first) delete localStorage.pocket; } catch { $('pMsg').textContent = "This browser isn't saving anything, so players can't be kept."; return; } me = n; S = JSON.parse(JSON.stringify(fresh)); try { localStorage['pocket:me'] = n; } catch {} $('pName').value = ''; $('pMsg').textContent = `Welcome, ${n}.`; EX.drums[0] = forYou(); $('crit').replaceChildren(); $('split').replaceChildren(); $('why').replaceChildren(); $('nums').replaceChildren(); live = []; drawStrip(); $('rt').textContent = 'Your timing shows up here'; $('rp').textContent = 'Play a round to get your score.'; show(); playerList();
 };
 let sure = 0; $('pDel').onclick = () => { if (Date.now() - sure > 4000) { sure = Date.now(); $('pMsg').textContent = `Tap again to remove ${me} and all of their progress.`; return; } players = players.filter(n => n !== me); try { delete localStorage[slot(me)]; localStorage['pocket:players'] = JSON.stringify(players); localStorage['pocket:me'] = players[0] || ''; } catch {} location.reload(); };
+// Everything learned about this player: scores, coaching weights and rounds. Names and added songs stay out, because the file may be published
+async function progress() {
+  let rounds = []; try { rounds = (await ask1(['rounds'], 'readonly', t => t.objectStore('rounds').getAll())).filter(q => q.who === me).map(({ who, ...q }) => q); } catch {}
+  const { songs, vox, ...state } = JSON.parse(JSON.stringify(S)), own = new Set((songs || []).map(o => o.n).filter(Boolean)), hide = n => own.has(n) ? 'Added song' : n;
+  state.log = (state.log || []).map(w => w.map((v, i) => i === 1 ? 'reference' : i === 3 ? hide(v) : v)); for (const q of rounds) q.ex = hide(q.ex);
+  return JSON.stringify({ app: 'pocket', version: 18, saved: new Date().toISOString(), state, rounds }, null, 1);
+}
+let packed = null; $('pAll').onclick = async () => {
+  const done = t => $('pMsg').textContent = t; packed = await progress(); const f = new File([packed], 'pocket-progress.json', { type: 'application/json' });
+  if (matchMedia('(pointer:coarse)').matches) {
+    try { if (navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); done('Progress file shared.'); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(packed); done('This browser could not share a file, so your progress is copied. Paste it where you need it.'); return; } catch {}
+  }
+  saveFile('pocket-progress.json', packed, 'application/json'); done('Progress file saved.');
+};
 $('pCsv').onclick = () => saveFile('pocket-stats.csv', csv([COLS, ...[...players, ''].flatMap(logOf)]), 'text/csv');
 playerList();
 root.classList.add('first');
@@ -2034,6 +2049,6 @@ async function storyView(keep) {
   if (keep) $('story').scrollTop = storyAt;
 }
 $('storyBtn').onclick = () => { menu(false); storyView(); };
-window.pocketDebug = { lead: () => lead, freshSound, hasDetector: () => !!det, playedLag, syncOpen, soundLag, hitLag, setLag, heardAt, TALK, talkNew, talkSee, talkPick, catsOf, dayCard, loudOf, usual: () => S.loud, history, storyView, forYouK: forYou, recentSources, engrave,  tempoQ: () => tempoQ(), talk: () => S.talk, gates: () => S.gate, sing: () => S.sing, lastSing: () => lastSing, startSing, pitchOf, hzToM, teach: () => S.teach, STR, SHAPES, JAZZY, chart, chordOf, shape, list, midiOf, start, pause, resume, curve, trimExtras, handLine, build, page,  outlook, signature, compareHabits, remember, guessFrom, guessLearn, hab: () => S.hab, guess: () => S.guess, get run() { return run; }, scoreRound, Pulse, findPauses, betweenDrums, forYou, skill: () => S.skill, levelOf, coach, hit, ex, parseBle, takeToMidi, now: clock, audio: () => ctx, steady, bars: () => rounds() * loopBars() };
+window.pocketDebug = { progress, lead: () => lead, freshSound, hasDetector: () => !!det, playedLag, syncOpen, soundLag, hitLag, setLag, heardAt, TALK, talkNew, talkSee, talkPick, catsOf, dayCard, loudOf, usual: () => S.loud, history, storyView, forYouK: forYou, recentSources, engrave,  tempoQ: () => tempoQ(), talk: () => S.talk, gates: () => S.gate, sing: () => S.sing, lastSing: () => lastSing, startSing, pitchOf, hzToM, teach: () => S.teach, STR, SHAPES, JAZZY, chart, chordOf, shape, list, midiOf, start, pause, resume, curve, trimExtras, handLine, build, page,  outlook, signature, compareHabits, remember, guessFrom, guessLearn, hab: () => S.hab, guess: () => S.guess, get run() { return run; }, scoreRound, Pulse, findPauses, betweenDrums, forYou, skill: () => S.skill, levelOf, coach, hit, ex, parseBle, takeToMidi, now: clock, audio: () => ctx, steady, bars: () => rounds() * loopBars() };
 }
 </script></body></html>
