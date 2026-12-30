@@ -1,14 +1,8 @@
-# Reference user
+# Reference user: seanothan
 
-Scores and coaching weights from Pocket's main player, kept as a backup and as real data to test changes against.
-The app does not load this folder.
+Scores from Pocket's main player, as real data to test changes against. The app does not load this folder.
 
-`progress.json` comes from the app: Menu, Player, **Save progress file**. It holds:
+- `stats.csv`: 120 rounds, up to 2026-12-30 05:16 UTC. Three Rock rounds from 04:48 to 04:52 UTC were removed, because their click sounded about a beat late.
+- `progress.json` (not here yet): settings, habits and what the coach has learned. It comes from the app: Menu, Player, **Save progress file**.
 
-- `state`: settings, scores, habits, and what the coach has learned (tips, speeds, practice choices)
-- `rounds`: one summary per round
-
-Player names and added songs are left out.
-
-Rounds played before 2026-12-30 06:10 UTC are unreliable on iPhone. In a recording from that day the click sounded 945 ms late, so timing scores and weights
-learned from those rounds may say "late" when the playing was on the click.
+Once the server in `server/` is running, newer data is saved on this repo's `stats` branch, in `stats.csv` and `players/seanothan.json`.

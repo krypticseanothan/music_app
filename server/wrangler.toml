@@ -1,0 +1,16 @@
+name = "pocket"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+PLAYERS = "seanothan"   # names that may save, separated by commas
+CLAIM = "1"             # raise this to let a new phone or browser take over the names
+
+[[durable_objects.bindings]]
+name = "BOOK"
+class_name = "Book"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Book"]

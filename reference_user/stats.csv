@@ -1,0 +1,121 @@
+time,player,instrument,exercise,section,tempo,iq,steadiness,on_the_beat,notes_caught,loudness,on_beat_steady,off_beat_steady,on_beat_ms,off_beat_ms,missed,extra,skipped
+2026-12-29T23:58:29Z,seanothan,drums,Quarters,Snare,56 bpm,137,67,100,89,88,67,,1,,1,9,0
+2026-12-29T23:59:36Z,seanothan,drums,Quarters,Snare,56 bpm,128,56,92,87,80,56,,10,,0,11,0
+2026-12-30T00:02:08Z,seanothan,drums,Made for you,Landing on the click,56 bpm,122,48,62,99,92,51,49,-28,-38,1,5,0
+2026-12-30T00:03:28Z,seanothan,drums,Made for you,Landing on the click,56 bpm,127,50,83,100,82,51,59,-7,-27,0,1,0
+2026-12-30T00:04:28Z,seanothan,drums,Made for you,Landing on the click,60 bpm,135,63,87,100,91,59,66,-13,-14,0,0,0
+2026-12-30T00:05:25Z,seanothan,drums,Made for you,Landing on the click,64 bpm,143,73,97,100,92,69,78,7,3,0,1,0
+2026-12-30T00:06:21Z,seanothan,drums,Made for you,Landing on the click,68 bpm,132,59,81,100,91,63,58,22,15,0,0,0
+2026-12-30T02:34:03Z,seanothan,drums,"Triplets, 3 per beat",Snare,56 bpm,83,20,67,58,72,25,26,-68,-2,22,30,39
+2026-12-30T02:36:39Z,seanothan,drums,Eighths,Snare,56 bpm,96,61,75,76,86,62,64,-18,-28,10,16,0
+2026-12-30T02:37:45Z,seanothan,drums,Eighths,Snare,60 bpm,104,71,95,85,81,75,76,12,-1,3,13,5
+2026-12-30T02:38:47Z,seanothan,drums,Eighths,Snare,64 bpm,105,78,78,90,83,71,85,21,19,4,8,0
+2026-12-30T02:39:47Z,seanothan,drums,Eighths,Snare,68 bpm,106,79,94,80,88,83,77,10,5,5,17,0
+2026-12-30T02:40:45Z,seanothan,drums,Eighths,Snare,72 bpm,98,58,93,78,79,64,55,12,4,8,16,0
+2026-12-30T02:41:40Z,seanothan,drums,Eighths,Snare,76 bpm,103,79,78,79,92,77,81,19,21,9,13,7
+2026-12-30T02:42:33Z,seanothan,drums,Eighths,Snare,80 bpm,99,69,77,77,91,77,65,-18,-24,8,17,0
+2026-12-30T02:47:41Z,seanothan,drums,Single stroke roll,On the snare,56 bpm,100,53,93,93,86,50,57,-6,-11,9,7,9
+2026-12-30T02:50:15Z,seanothan,drums,Single stroke roll,On the snare,60 bpm,100,52,88,99,86,58,52,19,7,2,4,0
+2026-12-30T02:51:18Z,seanothan,drums,Single stroke roll,On the snare,64 bpm,101,69,70,95,85,70,69,29,24,4,10,0
+2026-12-30T02:52:12Z,seanothan,drums,Single stroke roll,On the snare,68 bpm,97,60,72,85,84,63,60,29,21,11,17,28
+2026-12-30T02:53:03Z,seanothan,drums,Single stroke roll,On the snare,72 bpm,103,64,84,99,86,65,64,17,15,2,3,0
+2026-12-30T02:53:52Z,seanothan,drums,Single stroke roll,On the snare,76 bpm,107,80,92,87,82,88,76,13,5,13,16,0
+2026-12-30T02:54:44Z,seanothan,drums,Single stroke roll,On the snare,80 bpm,101,60,81,99,82,68,62,27,8,1,4,0
+2026-12-30T02:57:50Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,56 bpm,89,21,73,90,82,20,23,21,28,5,17,11
+2026-12-30T02:58:50Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,60 bpm,99,65,66,92,86,62,69,30,30,7,12,13
+2026-12-30T02:59:48Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,64 bpm,99,47,93,99,78,46,51,12,5,0,5,0
+2026-12-30T03:00:42Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,68 bpm,91,39,70,89,80,39,43,33,21,11,7,55
+2026-12-30T03:01:34Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,72 bpm,101,56,96,95,71,60,58,-5,8,1,12,0
+2026-12-30T03:02:25Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,76 bpm,98,49,98,86,79,50,51,5,-3,5,23,15
+2026-12-30T03:03:12Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,80 bpm,92,35,87,84,80,33,39,-8,-19,11,14,57
+2026-12-30T03:05:01Z,seanothan,drums,Single stroke roll,On the snare,56 bpm,81,27,21,61,66,31,33,-129,-86,0,78,0
+2026-12-30T03:06:11Z,seanothan,drums,Single stroke roll,On the snare,56 bpm,91,36,82,88,66,39,38,-11,-24,0,27,0
+2026-12-30T03:07:16Z,seanothan,drums,Single stroke roll,On the snare,60 bpm,100,58,93,87,82,63,59,-3,-13,3,27,0
+2026-12-30T03:08:19Z,seanothan,drums,Single stroke roll,On the snare,64 bpm,104,67,87,95,85,70,71,-8,-19,6,8,0
+2026-12-30T03:09:21Z,seanothan,drums,Single stroke roll,On the snare,68 bpm,105,77,82,90,84,80,79,-13,-22,7,17,0
+2026-12-30T03:10:19Z,seanothan,drums,Single stroke roll,On the snare,72 bpm,106,70,84,99,87,71,72,-11,-21,1,3,0
+2026-12-30T03:11:08Z,seanothan,drums,Single stroke roll,On the snare,76 bpm,101,57,90,96,85,58,58,-8,-15,0,12,0
+2026-12-30T03:11:55Z,seanothan,drums,Single stroke roll,On the snare,80 bpm,109,77,96,91,86,80,81,1,-10,9,11,9
+2026-12-30T03:14:13Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,56 bpm,92,47,74,76,85,49,45,-25,-22,17,36,0
+2026-12-30T03:15:18Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,60 bpm,95,46,70,95,88,49,47,-22,-32,1,12,0
+2026-12-30T03:16:15Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,64 bpm,106,71,98,93,76,73,69,-5,-2,3,15,0
+2026-12-30T03:17:11Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,68 bpm,101,58,93,97,73,62,63,12,-6,0,10,0
+2026-12-30T03:18:02Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,72 bpm,104,62,98,97,79,64,60,5,2,1,9,0
+2026-12-30T03:18:52Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,76 bpm,106,72,90,97,83,73,76,16,7,6,4,0
+2026-12-30T03:19:45Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,80 bpm,102,64,87,92,89,65,68,-8,-19,6,9,38
+2026-12-30T03:20:40Z,seanothan,drums,Single stroke roll,Right hand on the hi-hat,80 bpm,106,69,90,99,83,73,66,-10,-14,1,1,35
+2026-12-30T03:22:24Z,seanothan,drums,Single stroke four,On the snare,56 bpm,84,58,58,86,22,55,66,-30,-44,7,9,0
+2026-12-30T03:23:33Z,seanothan,drums,Single stroke four,On the snare,56 bpm,99,45,52,86,100,56,49,-28,-65,3,13,0
+2026-12-30T03:24:38Z,seanothan,drums,Single stroke four,On the snare,60 bpm,101,63,84,82,82,72,74,14,-18,8,12,0
+2026-12-30T03:25:41Z,seanothan,drums,Single stroke four,On the snare,64 bpm,104,54,76,83,100,62,60,-8,-37,4,15,0
+2026-12-30T03:26:40Z,seanothan,drums,Single stroke four,On the snare,68 bpm,101,49,92,95,84,50,54,16,0,1,6,0
+2026-12-30T03:27:34Z,seanothan,drums,Single stroke four,On the snare,72 bpm,95,76,95,84,47,85,75,12,0,9,9,0
+2026-12-30T03:28:28Z,seanothan,drums,Single stroke four,On the snare,76 bpm,107,66,84,84,100,80,70,27,-2,8,10,0
+2026-12-30T03:29:17Z,seanothan,drums,Single stroke four,On the snare,80 bpm,103,57,86,86,92,61,60,21,7,7,9,0
+2026-12-30T03:30:22Z,seanothan,drums,Single stroke four,Right hand on the hi-hat,56 bpm,104,40,94,94,100,43,39,-5,-10,4,4,0
+2026-12-30T03:31:22Z,seanothan,drums,Single stroke four,Right hand on the hi-hat,60 bpm,109,59,91,97,100,61,64,-4,-16,1,4,0
+2026-12-30T03:32:21Z,seanothan,drums,Single stroke four,Right hand on the hi-hat,64 bpm,106,50,84,94,100,54,53,-8,-23,5,3,0
+2026-12-30T03:33:15Z,seanothan,drums,Single stroke four,Right hand on the hi-hat,68 bpm,110,54,98,100,100,54,56,-1,-6,0,1,8
+2026-12-30T03:34:07Z,seanothan,drums,Single stroke four,Right hand on the hi-hat,72 bpm,111,64,94,91,100,73,63,8,-7,5,5,5
+2026-12-30T03:34:56Z,seanothan,drums,Single stroke four,Right hand on the hi-hat,76 bpm,103,49,89,78,100,58,46,17,5,15,9,0
+2026-12-30T03:35:42Z,seanothan,drums,Single stroke four,Right hand on the hi-hat,80 bpm,104,46,85,92,100,55,50,17,-13,6,4,0
+2026-12-30T03:37:20Z,seanothan,drums,Single stroke seven,On the snare,56 bpm,101,54,74,93,87,54,57,27,20,7,7,17
+2026-12-30T03:38:22Z,seanothan,drums,Single stroke seven,On the snare,60 bpm,105,61,59,93,100,59,68,42,30,5,10,0
+2026-12-30T03:39:19Z,seanothan,drums,Single stroke seven,On the snare,64 bpm,103,65,58,85,97,62,68,36,38,15,15,0
+2026-12-30T03:40:13Z,seanothan,drums,Single stroke seven,On the snare,68 bpm,81,27,50,77,25,26,40,-28,-74,21,23,0
+2026-12-30T03:41:11Z,seanothan,drums,Single stroke seven,On the snare,68 bpm,104,50,78,89,100,53,60,34,6,7,15,0
+2026-12-30T03:42:08Z,seanothan,drums,Single stroke seven,On the snare,72 bpm,101,50,81,88,92,58,52,28,8,11,13,0
+2026-12-30T03:42:59Z,seanothan,drums,Single stroke seven,On the snare,76 bpm,93,55,81,83,63,60,64,31,5,19,14,0
+2026-12-30T03:43:50Z,seanothan,drums,Single stroke seven,On the snare,80 bpm,91,46,72,77,64,52,44,31,20,19,26,0
+2026-12-30T03:44:59Z,seanothan,drums,Single stroke seven,Right hand on the hi-hat,56 bpm,85,42,86,69,36,41,46,-17,-11,32,17,30
+2026-12-30T03:46:08Z,seanothan,drums,Single stroke seven,Right hand on the hi-hat,56 bpm,81,51,89,80,0,56,52,-6,-18,22,13,16
+2026-12-30T03:53:33Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,91,52,41,89,79,61,50,-50,-65,12,14,0
+2026-12-30T03:54:31Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,85,31,17,95,83,32,34,-114,-133,6,7,10
+2026-12-30T03:55:29Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,93,58,38,96,85,60,63,-54,-68,6,5,0
+2026-12-30T03:56:27Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,90,46,34,100,86,48,49,-62,-76,0,1,0
+2026-12-30T03:57:25Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,94,63,40,94,85,72,69,-48,-71,7,9,0
+2026-12-30T03:58:23Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,92,54,35,98,80,58,60,-57,-77,3,1,0
+2026-12-30T03:59:20Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,92,46,50,99,85,49,47,-39,-51,2,1,0
+2026-12-30T04:00:18Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,96,67,44,92,88,73,71,-45,-62,10,10,0
+2026-12-30T04:01:16Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,95,59,43,99,90,62,60,-50,-58,1,1,0
+2026-12-30T04:02:14Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,97,69,47,90,90,74,65,-46,-51,12,11,0
+2026-12-30T04:03:12Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,98,61,55,100,87,69,68,-29,-53,0,1,17
+2026-12-30T04:04:10Z,seanothan,drums,Double stroke roll,On the snare,56 bpm,98,71,53,91,85,76,70,-38,-46,11,11,0
+2026-12-30T04:05:41Z,seanothan,drums,Made for you,Landing on the click,56 bpm,106,65,95,99,83,67,68,1,11,1,1,0
+2026-12-30T04:06:42Z,seanothan,drums,Made for you,Landing on the click,56 bpm,106,68,93,99,86,58,80,6,12,1,1,0
+2026-12-30T04:07:36Z,seanothan,drums,Made for you,Landing on the click,60 bpm,99,69,64,91,86,64,79,27,37,4,4,0
+2026-12-30T04:08:31Z,seanothan,drums,Made for you,Landing on the click,60 bpm,105,62,98,100,82,64,60,-2,-5,0,0,0
+2026-12-30T04:09:30Z,seanothan,drums,Made for you,Moving between drums,56 bpm,95,53,84,86,58,59,57,-6,-25,8,7,0
+2026-12-30T04:10:28Z,seanothan,drums,Made for you,Moving between drums,56 bpm,104,70,89,93,71,79,69,18,5,4,4,6
+2026-12-30T04:11:23Z,seanothan,drums,Made for you,Landing on the click,60 bpm,97,62,61,92,77,58,81,23,48,3,4,0
+2026-12-30T04:12:18Z,seanothan,drums,Made for you,Landing on the click,60 bpm,94,41,90,86,70,45,45,-17,5,3,4,0
+2026-12-30T04:13:22Z,seanothan,drums,Made for you,Moving between drums,56 bpm,103,58,98,98,73,62,58,1,-6,0,0,0
+2026-12-30T04:14:17Z,seanothan,drums,Made for you,Landing on the click,60 bpm,98,61,95,74,78,64,61,2,11,1,16,0
+2026-12-30T04:15:12Z,seanothan,drums,Made for you,Landing on the click,60 bpm,96,42,88,94,86,45,49,-2,22,1,2,0
+2026-12-30T04:21:29Z,seanothan,drums,Quarters,Kick,72 bpm,91,59,55,84,93,59,,-40,,5,4,0
+2026-12-30T04:22:17Z,seanothan,drums,Quarters,Kick,72 bpm,100,65,100,100,88,65,,-1,,0,0,0
+2026-12-30T04:23:04Z,seanothan,drums,Quarters,Kick,72 bpm,95,66,71,91,91,66,,-26,,2,2,0
+2026-12-30T04:26:13Z,seanothan,drums,Quarters,Kick,72 bpm,92,56,66,89,79,56,,-30,,5,0,0
+2026-12-30T04:28:10Z,seanothan,drums,Quarters,Kick,72 bpm,94,54,71,97,90,54,,-25,,0,0,0
+2026-12-30T04:28:57Z,seanothan,drums,Quarters,Kick,72 bpm,95,57,75,100,93,57,,-23,,0,0,0
+2026-12-30T04:29:40Z,seanothan,drums,Quarters,Kick,84 bpm,101,73,95,97,95,73,,-7,,1,1,0
+2026-12-30T04:30:21Z,seanothan,drums,Quarters,Kick,84 bpm,99,72,81,100,94,72,,-18,,0,0,0
+2026-12-30T04:31:08Z,seanothan,drums,Quarters,Kick,88 bpm,100,70,91,97,96,70,,-11,,1,1,0
+2026-12-30T04:31:47Z,seanothan,drums,Quarters,Kick,88 bpm,98,68,78,100,96,68,,-20,,0,0,0
+2026-12-30T04:32:26Z,seanothan,drums,Quarters,Kick,92 bpm,102,80,92,97,95,80,,-10,,1,1,0
+2026-12-30T04:33:04Z,seanothan,drums,Quarters,Kick,92 bpm,99,69,87,100,93,69,,-14,,0,0,0
+2026-12-30T04:34:44Z,seanothan,drums,Quarters,Kick,112 bpm,99,83,83,83,93,83,,17,,4,4,0
+2026-12-30T04:35:16Z,seanothan,drums,Quarters,Kick,112 bpm,102,81,93,93,94,81,,9,,2,2,0
+2026-12-30T04:35:45Z,seanothan,drums,Quarters,Kick,124 bpm,99,79,67,97,97,79,,29,,1,1,0
+2026-12-30T04:36:15Z,seanothan,drums,Quarters,Kick,124 bpm,102,81,98,87,95,81,,5,,3,3,0
+2026-12-30T04:36:49Z,seanothan,drums,Quarters,Kick,124 bpm,104,81,92,100,94,81,,10,,0,0,0
+2026-12-30T04:37:18Z,seanothan,drums,Quarters,Kick,124 bpm,99,86,64,92,96,86,,31,,2,2,0
+2026-12-30T04:37:46Z,seanothan,drums,Quarters,Kick,132 bpm,101,81,87,94,94,81,,14,,2,2,0
+2026-12-30T04:38:14Z,seanothan,drums,Quarters,Kick,132 bpm,96,69,65,96,92,69,,30,,2,1,0
+2026-12-30T04:39:35Z,seanothan,drums,Eighths,Kick,72 bpm,99,72,87,95,93,74,70,13,15,3,3,0
+2026-12-30T04:40:22Z,seanothan,drums,Eighths,Kick,72 bpm,98,65,96,94,93,65,70,-10,1,3,3,0
+2026-12-30T04:41:04Z,seanothan,drums,Eighths,Kick,84 bpm,98,61,96,96,95,57,64,6,7,1,1,6
+2026-12-30T04:41:45Z,seanothan,drums,Eighths,Kick,84 bpm,95,50,98,92,91,58,45,7,-1,5,4,0
+2026-12-30T04:43:01Z,seanothan,drums,Rock,Kick and snare,75 bpm,93,51,75,97,92,51,67,-5,-42,1,2,0
+2026-12-30T04:45:05Z,seanothan,drums,Rock,Kick and snare,75 bpm,92,52,71,92,87,67,60,5,-51,2,2,7
+2026-12-30T05:16:31Z,seanothan,drums,Quarters,Snare,72 bpm,98,74,72,100,96,74,,25,,0,0,0

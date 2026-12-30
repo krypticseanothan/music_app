@@ -1,10 +1,13 @@
-# Shared stats (optional)
+# Progress server (optional)
 
-Pocket keeps each player's stats in their own browser. To also collect them in `stats.csv` on this repo's `stats` branch, run this small server. It exists because the web page is public: a GitHub key inside it could be copied and used by anyone.
+Pocket keeps progress in the player's own browser. This small Cloudflare Worker also saves it online after every round. It needs no secrets, and the free plan is enough.
 
-1. On GitHub, create a fine-grained token for this repo only, with **Contents: read and write**.
-2. On Cloudflare (the free plan is enough), create a Worker and paste in `worker.js`.
-3. In the Worker's settings, add the token as a **secret** named `GITHUB_TOKEN`. Don't put it in any file here.
-4. Set `SYNC` near the top of the script in `index.html` to the Worker's address.
+1. In Cloudflare, open Workers & Pages, choose **Create application**, then **Import a repository**, and pick this repo.
+2. Name the Worker `pocket` and set the root directory to `server`. Leave the build command empty and the deploy command as `npx wrangler deploy`.
+3. Put the Worker's address in `SYNC` near the top of the script in `index.html`.
 
-Limits: 10 player names, 3,000 lines, one save every few seconds. There are no passwords, so anyone can play under any name, and since this repo is public, so are the stats. Use nicknames.
+A GitHub job (`.github/workflows/collect.yml`) then copies the data to the `stats` branch every three hours: `stats.csv`, and `players/<name>.json` with scores, settings and what the coach has learned.
+
+- **It is public.** The repo and the Worker's data can be read by anyone. Use nicknames. Added songs are left out.
+- **Only listed names are saved.** Add names to `PLAYERS` in `wrangler.toml`.
+- **The first browser to use a name owns it.** To move to a new phone, raise `CLAIM` in `wrangler.toml` and deploy.
