@@ -1658,7 +1658,7 @@ function ledger(x, p, s) { g.fillStyle = C.pale; g.globalAlpha = .45; for (let q
 const pitches = n => n.fr && !drums() ? n.fr.map(([s, f]) => midiOf(S.inst, s, f)) : [n.v];
 function paintClassic(base, X, live, now, t, lx, y0, y1) {
   flats = !drums() && !!base.marks?.some(m => /^([A-G]b|F|Gm|Dm7|Cm)/.test(m.n)) && !base.marks.some(m => /#/.test(m.n)); const s = staff(y0, y1), { sp } = s, E = engrave(base), ink = C.pale;
-  for (const B of E) { const bx = X(base.bt(B.k)); if (bx > W + 60) break; if (bx < -base.beat * 400) continue; if (B.k % base.bar === 0 && bx > sp * 3) { g.fillStyle = ink; g.globalAlpha = .4; g.fillRect(bx - sp * 1.1, s.y(4), 1.5, sp * 4); g.globalAlpha = 1; } if (B.rest != null && bx > -20) restAt(bx, s.mid, sp, B.rest);
+  for (const B of E) { const bx = X(base.bt(B.k)); if (bx > W + 60) break; if (bx < -base.beat * 400) continue; if (B.k % base.bar === 0 && bx > sp * 3) { g.fillStyle = ink; g.globalAlpha = .3; g.fillRect(bx - .75, s.y(4), 1.5, sp * 4); /* on the beat itself, since it moves: printed music puts it earlier, which here looks like rushing */ g.globalAlpha = 1; } if (B.rest != null && bx > -20) restAt(bx, s.mid, sp, B.rest);
     for (const { up, G } of B.groups) { const pts = G.map(o => { const ps = o.a.flatMap(n => pitches(n).map(m => posOf(n, m))); return { o, x: X(o.a[0].t), hi: Math.max(...ps), lo: Math.min(...ps), ps }; }), avg = mean(pts.flatMap(p => p.ps)), dir = up == null ? avg < 0 : !!up, tip = dir ? s.y(Math.max(...pts.map(p => p.hi))) - sp * 2.9 : s.y(Math.min(...pts.map(p => p.lo))) + sp * 2.9, sx = p => p.x + (dir ? 1 : -1) * sp * .56, bh = sp * .42; if (pts[pts.length - 1].x < -40) continue;
       g.strokeStyle = g.fillStyle = ink; g.globalAlpha = .8; g.lineWidth = Math.max(1.5, sp * .11); for (const p of pts) { if (!drums() && p.o.a[0].hold >= 3.9) continue; g.beginPath(); g.moveTo(sx(p), dir ? s.y(p.lo) : s.y(p.hi)); g.lineTo(sx(p), tip); g.stroke(); }
       if (pts.length > 1) { for (let L = 1; L <= 3; L++) for (let i = 0; i < pts.length; i++) { if (pts[i].o.lv < L) continue; let j = i; while (j + 1 < pts.length && pts[j + 1].o.lv >= L) j++; const y = tip + (dir ? 1 : -1) * (L - 1) * bh * 1.7 - (dir ? 0 : bh), a = sx(pts[i]), b = j > i ? sx(pts[j]) : a + (i ? -1 : 1) * sp * .9; g.fillRect(Math.min(a, b) - .7, y, Math.abs(b - a) + 1.4, bh); i = j; } }
@@ -1702,7 +1702,7 @@ function drawFree(now, t) {              // hits appear at the line and trail aw
 }
 function counting(now) { const b = Math.ceil(((run.from ?? run.t0) - now) / run.beat - .001); if (b > 0 && b <= 4) say(String(5 - b), run.kind === 'lat' ? 'Play on every click after 4' : 'Count in'); else if (b <= 0 && /^[1-4]$/.test($('say').firstChild.data)) say('Play', ''); }
 function steady() {                      // the round's clock, minus a sound delay fixed at the start
-  if (run.paused) return run.frozen; run.vl ??= Math.min(.25, ctx.outputLatency || 0); return clock() - run.vl;
+  if (run.paused) return run.frozen; run.vl ??= Math.min(.25, ctx.outputLatency || (ctx.baseLatency || .01) + .015); return clock() - run.vl;
 }
 
 // ---------- Pause: tap anywhere ----------
