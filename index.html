@@ -982,7 +982,7 @@ async function showMe() {
   stop(); unlock(); await audio(); const e = ex(), nm = [e.n.split(':')[0], e.song && $('sec').value !== 'all' && $('sec').selectedOptions[0]?.text].filter(Boolean).join(', '), tip = e.marks?.find(m => m.s >= sect()[0] - .01)?.tip || e.tip || '', id = coachT = setTimeout(() => {}, 1e8);
   $('play').textContent = 'Stop'; say(nm, 'Watch and listen first'); await (S.announce ? speak(e.n.split(':')[0]) : new Promise(z => setTimeout(z, 500))); if (coachT !== id) return; clearTimeout(id); coachT = 0; start('show', true);
 }
-let lock = null; async function awake() { $('card').hidden = true; ghost = null; edge = [{ at: -1e9 }, { at: -1e9 }]; try { lock ||= await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } catch {} } // keeps the phone from dimming while your hands are on the sticks
+let lock = null; async function awake() { $('card').hidden = true; ghost = null; lastC = { at: -1e9 }; try { lock ||= await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } catch {} } // keeps the phone from dimming while your hands are on the sticks
 async function start(kind, tapped) {
   if (isVoice()) return startSing(isFree() ? 'free' : kind === 'show' ? 'show' : 'play');
   if (isFree() && kind === 'play') return startFree();
@@ -1588,14 +1588,13 @@ function coach(sc, tip, G, note) {
 }
 
 // ---------- The screen while playing ----------
-// Notes cross the whole screen. Only the drums in use get a line. The left edge pulses on the beat and the right edge between beats,
-// tinted by how the last few hits sat, with the latest verdict large and faint behind the notes.
-const cv = $('hw'), g = cv.getContext('2d'); let W = 0, H = 0, ghost = null, edge = [{ at: -1e9 }, { at: -1e9 }];
+// Notes cross the whole screen. Only the drums in use get a line. The left edge pulses on the first beat of each bar and the right edge on every other beat,
+// tinted by how the latest hits sat, with the latest verdict large and faint behind the notes.
+const cv = $('hw'), g = cv.getContext('2d'); let W = 0, H = 0, ghost = null, lastC = { at: -1e9 };
 const fit = new ResizeObserver(() => { const r = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); drawStrip(); }); fit.observe(cv);
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), F = (w, s) => `${w} ${Math.round(s)}px Instrument Sans,system-ui`, TINT = { ok: 'ok', early: 'early', late: 'late', wrong: 'red', extra: 'red' };
-const sideOf = n => n.on === false ? 1 : 0; // left on the beat, right between beats, like the metronome
 function verdict(state, n) {            // called for every hit that was judged
-  const c = C[TINT[state]], t = performance.now(); ghost = { w: { ok: 'Pocket', early: 'Early', late: 'Late', wrong: 'Wrong note', extra: 'Extra' }[state], c, at: t, k: 1 }; const i = n ? sideOf(n) : -1; if (i >= 0) edge[i] = { at: t, c };
+  const c = C[TINT[state]], t = performance.now(); ghost = { w: { ok: 'Pocket', early: 'Early', late: 'Late', wrong: 'Wrong note', extra: 'Extra' }[state], c, at: t, k: 1 }; if (state !== 'extra') lastC = { at: t, c };
 }
 function tone4() { const a = (run?.notes || []).filter(n => n.at && ['ok', 'early', 'late'].includes(n.state)).sort((x, y) => x.at - y.at).slice(-4); if (!a.length || run.kind === 'show') return C.pale; const s = a.reduce((v, n) => v + (n.state === 'late') - (n.state === 'early'), 0); return s >= 2 ? C.late : s <= -2 ? C.early : C.ok; } // a majority of the last four
 function drawEdge(side, c, a) {
@@ -1604,10 +1603,10 @@ function drawEdge(side, c, a) {
 }
 function beatPos(now) {                  // seconds since the last beat, beat length, and whether it opens a bar
   if (run.free === 'free') { const { P, at } = run.pulse; if (!P) return null; const k = Math.floor((now - at) / P); return [now - at - k * P, P, false]; }
-  let k = run.nb; while (k > -5 && run.bt(k) > now) k--; if (k < -4) return null; const b = run.bt(k), z = run.bt(k + 1), P = z - b < 3 ? z - b : run.beat; return now > run.end ? null : [now - b, P, (k < 0 ? k + 4 : k) % run.bar === 0];
+  let k = run.nb; while (k > -5 && run.bt(k) > now) k--; if (k < -4) return null; const b = run.bt(k), z = run.bt(k + 1), P = z - b < 3 ? z - b : run.beat; return now > run.end ? null : [now - b, P, k < 0 && !run.cin ? k === -4 : k % run.bar === 0];
 }
 function backdrop(now, t) {              // edges, then the big faint word
-  if (S.edges !== false) { const p = beatPos(now), c = tone4(), k = calm.matches ? .35 : 1; if (p) { const [s, P, one] = p, half = s - P / 2; drawEdge(0, c, k * (one ? .95 : .7) * Math.exp(-Math.max(0, s) / .14)); if (half >= 0) drawEdge(1, c, k * .6 * Math.exp(-half / .14)); } for (const i of [0, 1]) drawEdge(i, edge[i].c || C.pale, .95 * k * Math.max(0, 1 - (t - edge[i].at) / 260)); }
+  if (S.edges !== false) { const p = beatPos(now); if (p) drawEdge(p[2] ? 0 : 1, t - lastC.at < 300 ? lastC.c : tone4(), (calm.matches ? .35 : 1) * (p[2] ? .95 : .85) * Math.exp(-Math.max(0, p[0]) / .15)); }
   const c = Math.ceil(((run.from ?? run.t0) - now) / run.beat - .001); if (run.free !== 'free' && c > 0 && c <= 4) ghost = { w: String(5 - c), c: C.pale, at: t, k: 2 };
   if (ghost) { const a = 1 - (t - ghost.at) / 700; if (a > 0) { let s = Math.min(H * .62, W * .3); g.font = F(700, s); const w = g.measureText(ghost.w).width; if (w > W * .9) { s *= W * .9 / w; g.font = F(700, s); } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ghost.c; g.globalAlpha = (ghost.k > 1 ? .32 : .2) * Math.min(1, a * 1.6); g.fillText(ghost.w, W / 2, H * .52); g.globalAlpha = 1; } }
 }
