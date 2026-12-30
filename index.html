@@ -130,6 +130,10 @@ input[type=range]{touch-action:none;accent-color:var(--red);height:46px}
   <div class="scroll"><canvas id="sheet" aria-label="Scanned page with found notes"></canvas></div><p class="note">Tap a note to select it, or an empty spot to add one. Rests, and sharps and flats beside notes, aren't read, so fix those here.</p></div></div></details>
 </aside>
 <script>
+// If the app can't start, say so and offer a way out, instead of leaving buttons that do nothing
+addEventListener('load', () => { if (window.pocketDebug) return; const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99;background:#131114;color:#f6f2f4;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center'; d.innerHTML = '<h2>Pocket could not start</h2><p>Your saved progress may not match this version.</p><button class="go">Start without it</button><small></small>'; d.querySelector('small').textContent = window.bootError || ''; d.querySelector('button').onclick = () => { try { for (const k of Object.keys(localStorage)) if (/^pocket(?!-backup)/.test(k)) { localStorage['pocket-backup:' + k] = localStorage[k]; delete localStorage[k]; } } catch {} location.reload(); }; document.body.append(d); });
+addEventListener('error', e => { window.bootError ||= e.message; });
+</script><script>
 // ---------- Engine: no DOM in here, so it can be tested on its own ----------
 const INST = {
   guitar: { lo: 40, hi: 86, fmin: 75, seg: 0.075, open: [64, 59, 55, 50, 45, 40] }, // string 1..6
@@ -691,10 +695,8 @@ EX.drums[0] = forYou();
 if (S.v === 4) {                             // the score got stricter above 100, so old scores move to the new scale
   for (const k in S.iq) S.iq[k] = Math.round(curve(Math.pow(Math.max(0, (S.iq[k] - 74) / 86), 2 / 3), .6) * 10) / 10; S.guess = {}; S.v = 5; store();
 }
-if (S.v === 5) { for (const i of ['guitar', 'bass']) if (S.ex[i] >= 5) S.ex[i] += STR[i].length; S.v = 6; store(); }
-if (S.v === 6) { for (const i of ['guitar', 'bass']) if (S.ex[i] >= 3 + STR[i].length) S.ex[i] += 2; S.v = 7; store(); }
 S.mode = S.inst === 'voice' ? 'ex' : 'click';
-if (S.v !== 7) { if (!S.v) {                              // older saves had one lane for all toms
+if (!(S.v >= 5)) { if (!S.v) {                              // older saves had one lane for all toms
   for (const o of S.songs) if (o.inst === 'drums') for (const e of o.ev) e.lane = e.lane > 3 ? e.lane + 2 : e.lane;
   for (const k in S.map) if (S.map[k] === 'tom') S.map[k] = 'tom1'; }
   S.v = 7; S.iq = {}; S.guess = {}; S.ex.drums = 1; delete S.bpm.drums; store();
@@ -770,6 +772,9 @@ const STR = { guitar: (() => {
 STR.guitar.push(...[['Rhythm changes in Bb', 'gj5', 130, 'After the blues, the form jazz players use most. Two chords a bar, then a bridge with room to breathe.', MORE.rhythm], ['Minor blues in A', 'gj6', 110, 'Twelve bars, darker, with a minor two five at the end.', MORE.mblues]].map(([n, id, b, tip, c]) => chordTrack('guitar', n, id, 'Jazz chords', b, tip, [['Four to the bar', c, strum([0, 1, 2, 3], 1)], ['Charleston', c, strum([0, 1.5], 1)]])));
 STR.bass.push(...[['Walk: rhythm changes in Bb', 'bw6', 140, 'After the blues, the form jazz players use most.', MORE.rhythm], ['Walk: minor blues in A', 'bw7', 110, 'Twelve bars, darker, with a minor two five at the end.', MORE.mblues]].map(([n, id, b, tip, c]) => chordTrack('bass', n, id, 'Walking jazz', b, tip, [['Roots', c, BASS.two], ['Walking', c, BASS.walk]])));
 for (const i of ['guitar', 'bass']) { for (const e of EX[i]) e.g = 'Basics'; EX[i].push(...STR[i]); }
+// saved places in the guitar and bass lists move when exercises are added; this has to run after the lists exist
+if (S.v === 5) { for (const i of ['guitar', 'bass']) if (S.ex[i] >= 5) S.ex[i] += STR[i].length; S.v = 6; store(); }
+if (S.v === 6) { for (const i of ['guitar', 'bass']) if (S.ex[i] >= 3 + STR[i].length) S.ex[i] += 2; S.v = 7; store(); }
 const drums = () => S.inst === 'drums';
 const list = () => [...EX[S.inst], ...S.songs.filter(x => x.inst === S.inst)];
 const ex = () => list()[S.ex[S.inst] || 0] || list()[0];
