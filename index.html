@@ -111,7 +111,7 @@ input[type=range]{touch-action:none;accent-color:var(--red);height:46px}
 #oStat{margin-top:12px;font-weight:500;color:var(--pale)}
 #sheetBox{margin-top:14px}#sheetBox .scroll{overflow:auto;max-height:60vh;margin-block:12px;background:#fff;border-radius:12px}#sheet{display:block;min-width:720px;width:100%}
 #welcome,#cont{display:none}
-#pForm{display:flex;gap:10px;margin:4px 0 8px}#pName{flex:1;min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--ox);padding:0 16px;color:var(--pale)}.in>#pNow{margin:0 0 10px}#pList{margin-bottom:10px}#pList:empty{display:none}#menu .in #pForm button{margin:0}
+#pForm,#pNetF{display:flex;gap:10px;margin:4px 0 8px}#pPass[hidden],#pUser[hidden]{display:none}#pName,#pPass{min-width:0;flex:1;min-height:46px;border:1px solid var(--line);border-radius:14px;background:var(--ox);padding:0 16px;color:var(--pale)}.in>#pNow{margin:0 0 10px}#pList{margin-bottom:10px}#pList:empty{display:none}#menu .in #pForm button{margin:0}
 /* First visit: the same panel fills the screen and shows only what is needed to connect */
 .first #menu{width:100%;transform:none;visibility:visible;transition:none;background:var(--ox);padding-top:4vmin}.first #menu>*{max-width:480px;margin-inline:auto}
 .first #mhead,.first .later,.first #dev-d>summary,.first #who-d>summary{display:none!important}.first #welcome{display:block;margin-bottom:24px}.first #welcome h2{font-size:38px}.first #welcome p{color:var(--mute);margin-top:8px;font-size:17px}
@@ -123,7 +123,7 @@ input[type=range]{touch-action:none;accent-color:var(--red);height:46px}
  <div id="welcome"><h2 id="wh">Connect your drums</h2><p>Plug in, press Connect, and play something.</p></div>
  <div class="seg" role="group" aria-label="Instrument"><button data-i="guitar">Guitar</button><button data-i="bass">Bass</button><button data-i="drums">Drums</button><button data-i="voice">Voice</button></div>
  <button id="storyBtn" class="later" style="width:100%;margin:4px 0 10px">Your progress</button>
- <details id="who-d" open><summary>Player</summary><div class="in"><p id="pNow"></p><div id="pList" class="row"></div><form id="pForm"><input id="pName" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Your name" aria-label="Player name"><button>Save</button></form><p id="pMsg" class="note" role="status"></p><div id="pNet" hidden><p id="pNetT" class="note"></p><button id="pOn">Save online</button></div><p id="pSync" class="note" role="status"></p><div class="row later"><button id="pAll">Save progress file</button><button id="pCsv">Download stats (CSV)</button><button id="pDel">Remove this player</button></div></div></details>
+ <details id="who-d" open><summary>Player</summary><div class="in"><p id="pNow"></p><div id="pList" class="row"></div><form id="pForm"><input id="pName" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Your name" aria-label="Player name"><button>Save</button></form><p id="pMsg" class="note" role="status"></p><div id="pNet" hidden><p id="pNetT" class="note"></p><form id="pNetF"><input id="pUser" type="text" autocomplete="username" hidden><input id="pPass" type="password" minlength="6" maxlength="80" autocomplete="current-password" placeholder="Password" aria-label="Password for saving online"><button id="pOn">Save online</button></form></div><p id="pSync" class="note" role="status"></p><div class="row later"><button id="pAll">Save progress file</button><button id="pCsv">Download stats (CSV)</button><button id="pDel">Remove this player</button></div></div></details>
  <details id="dev-d" open><summary>Your device</summary><div class="in steps">
   <div><h3 id="sh">Connect</h3><p id="cHelp"></p><button class="go" id="conn">Connect</button><button id="mw" hidden>Open in MIDIWeb</button><select id="dev" hidden aria-label="Input"></select><div id="meter" hidden><i></i></div><p id="cStat" class="note" role="status"></p></div>
   <div id="monBox" hidden><h3>What your kit sends</h3><div id="mNow" class="big" style="margin-top:6px">Waiting for a hit</div><p id="mLog" class="note later" style="white-space:pre-line"></p><button id="mRec" class="later">Record</button><button id="mSave" hidden>Save as MIDI</button><p id="mStat" class="note later" role="status"></p></div>
@@ -1786,7 +1786,7 @@ async function syncOpen() {
 function syncClose() { $('sync').hidden = true; delete S.needSync; store(); stop(); modeView(); marks(); lagView(); }
 function syncView() {
   const r = run; if (!r?.sync) return; lagView(); const n = r.hits.length, q = r.said; $('syncHit').textContent = n < 1 ? 'You can also hit any drum along with the clicks. Join in whenever you like.' : n < 6 ? `Heard ${n}. Keep going.` : q.lag == null ? 'Those hits are too uneven to use so far. Keep going, or set it by eye.' : `Your hits suggest ${Math.max(0, Math.round(q.lag * 100) * 10)} ms.`; $('syncUse').hidden = q?.lag == null;
-  $('syncInfo').textContent = `Version 20. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
+  $('syncInfo').textContent = `Version 21. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
 }
 function syncPaint() { const now = clock() - soundLag(), s = now - run.t0, f = s - Math.floor(s), hit = s >= 0 ? Math.exp(-f / .11) : 0, el = $('syncDot'); one = ((Math.floor(s) % 4) + 4) % 4 === 0; el.style.background = `rgba(${one ? '255,92,80' : '157,240,201'},${(.1 + .9 * hit).toFixed(3)})`; $('syncRing').style.transform = `scale(${(1 + 1.1 * (1 - f)).toFixed(3)})`; $('syncRing').style.opacity = (.15 + .6 * f).toFixed(3); }
 
@@ -1890,34 +1890,53 @@ async function gather() {
   let rounds = []; try { rounds = (await ask1(['rounds'], 'readonly', t => t.objectStore('rounds').getAll())).filter(q => q.who === me).map(({ who, ...q }) => q); } catch {}
   const { songs, vox, ...state } = JSON.parse(JSON.stringify(S)), own = new Set((songs || []).map(o => o.n).filter(Boolean)), hide = n => own.has(n) ? 'Added song' : n;
   state.log = (state.log || []).map(w => w.map((v, i) => i === 3 ? hide(v) : v)); for (const q of rounds) q.ex = hide(q.ex);
-  return { app: 'pocket', version: 20, saved: new Date().toISOString(), state, rounds };
+  return { app: 'pocket', version: 21, saved: new Date().toISOString(), state, rounds };
 }
 async function progress() { const g = await gather(); g.state.log.forEach(w => w[1] = 'reference'); return JSON.stringify(g, null, 1); }
-// Sends named players' progress to the server: the current state, plus rounds it hasn't had yet. A random key made here lets only this browser update the name.
+// Sends named players' progress to the server: the current state, plus rounds it hasn't had yet. The key is made from the player's password, which is never sent or stored.
 let syncing = false, syncAgain = false, synced = '';
+async function keyFrom(name, pass) {
+  const e = new TextEncoder(), m = await crypto.subtle.importKey('raw', e.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('pocket:' + name), iterations: 300000 }, m, 256))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const post = o => fetch(window.pocketSync || SYNC, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(o) });
 async function sync() {
-  const url = window.pocketSync || SYNC; if (!url || !me || !S.online || S.fixRounds) return; if (syncing) { syncAgain = true; return; } syncing = true; const who = me;
+  const url = window.pocketSync || SYNC; if (!url || !me || !S.online || S.fixRounds) return; if (!localStorage['pocket:key:' + me]) { netView(); return; } if (syncing) { syncAgain = true; return; } syncing = true; const who = me;
   try {
-    const kk = 'pocket:key:' + who, sk = 'pocket:sent:' + who; localStorage[kk] ||= [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const kk = 'pocket:key:' + who, sk = 'pocket:sent:' + who;
     const { state, rounds } = await gather(), { log, fixRounds, ...rest } = state; let done = JSON.parse(localStorage[sk] || '{"log":"","round":0}');
     for (let i = 0; i < 40; i++) {
       const a = log.filter(w => w[0] > done.log).slice(0, 200), b = rounds.filter(q => q.id > done.round).sort((x, y) => x.id - y.id).slice(0, 100);
       if (i && !a.length && !b.length) break;
-      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ name: who, key: localStorage[kk], state: rest, log: a, rounds: b }) }); if (!res.ok) { synced = res.status === 403 ? 'Someone already saves under this name from another browser. Add yourself under a different name.' : res.status === 409 ? 'The online list is full, so this is saved on this device only.' : res.status === 400 ? 'This could not be saved online.' : 'Not saved online yet. It will try again after your next round.'; break; }
+      const res = await post({ name: who, key: localStorage[kk], state: rest, log: a, rounds: b }); if (!res.ok) { if (res.status === 403) delete localStorage[kk]; synced = res.status === 403 ? 'The password for this name has changed. Enter it again.' : res.status === 409 ? 'The online list is full, so this is saved on this device only.' : res.status === 400 ? 'This could not be saved online.' : 'Not saved online yet. It will try again after your next round.'; break; }
       done = { log: a.length ? a[a.length - 1][0] : done.log, round: b.length ? b[b.length - 1].id : done.round }; localStorage[sk] = JSON.stringify(done); synced = 'Saved online at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
     }
   } catch { synced = 'Not saved online yet. It will try again after your next round.'; }
-  syncing = false; if (me === who) $('pSync').textContent = S.online ? synced : ''; if (syncAgain) { syncAgain = false; sync(); }
+  syncing = false; if (me === who) $('pSync').textContent = S.online ? synced : ''; if (me === who) netView(); if (syncAgain) { syncAgain = false; sync(); }
 }
 setTimeout(() => sync(), 4000);
 function netView() { // saving online is each player's own choice, because anyone can read it
-  $('pNet').hidden = !me || !(window.pocketSync || SYNC); $('pOn').textContent = S.online ? 'Stop saving online' : 'Save online';
-  $('pNetT').textContent = S.online ? 'Your scores and coaching data are saved online after every round. Anyone can see them.' : 'Save your scores and coaching data online after every round? Anyone could see them under this name, so use a nickname. Otherwise they stay on this device.';
+  const url = window.pocketSync || SYNC, on = S.online && !!localStorage['pocket:key:' + me]; $('pNet').hidden = !me || !url; $('pPass').hidden = on; $('pOn').textContent = on ? 'Stop saving online' : 'Save online'; $('pUser').value = me;
+  $('pNetT').textContent = on ? 'Your scores and coaching data are saved online after every round. Anyone can see them.' : `Save your progress online? Choose a password, or enter yours if ${me} is already saved online. Anyone can see saved scores and coaching data, so use a nickname, and a password you use nowhere else.`;
 }
-$('pOn').onclick = async () => {
-  if (!S.online) { S.online = true; store(); netView(); $('pSync').textContent = 'Saving\u2026'; return sync(); }
-  const who = me, kk = 'pocket:key:' + who, sk = 'pocket:sent:' + who; S.online = false; store(); netView(); $('pSync').textContent = 'Removing\u2026';
-  try { const res = await fetch(window.pocketSync || SYNC, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ name: who, key: localStorage[kk] || '', remove: true }) }); if (!res.ok && res.status !== 403) throw 0; delete localStorage[sk]; $('pSync').textContent = res.ok ? 'Stopped. Your data is off the server, and off the public page within a few hours. Its past versions stay in the page history.' : 'Stopped.'; } catch { S.online = true; store(); netView(); $('pSync').textContent = 'Could not reach the server, so nothing changed. Try again.'; }
+async function signIn(pass) {
+  const who = me, tell = t => $('pSync').textContent = t; if (pass.length < 6) return tell('Use at least 6 characters.'); tell('Checking\u2026');
+  try {
+    const key = await keyFrom(who, pass), res = await post({ name: who, key, login: true }); if (me !== who) return;
+    if (res.status === 403) return tell(`That isn't the password for ${who}. If this isn't you, add yourself under a different name.`); if (res.status === 429) return tell('Too many wrong passwords. Try again in 15 minutes.'); if (res.status === 409) return tell(`${who} is already saved online with different capital letters. Add yourself with the same spelling.`); if (!res.ok) return tell('This could not be saved online.');
+    if ((await res.json()).known) { // saved before, here or on another phone: bring that progress back, and keep anything only this phone has
+      const got = await fetch((window.pocketSync || SYNC).replace(/\/$/, '') + '/player?name=' + encodeURIComponent(who)); if (!got.ok) throw 0; const p = await got.json(), mine = new Set(p.log.map(w => w[0])), extra = S.log.filter(w => !mine.has(w[0]));
+      if (p.log.length >= S.log.length) { const { map, lat, vis, needSync, songs, w, tune, vox, rid, inst } = S; for (const k in S) delete S[k]; Object.assign(S, p.state, { map, lat, songs, w, tune, vox, inst, rid: Math.max(rid || 0, p.state.rid || 0) }); if (vis != null) S.vis = vis; else delete S.vis; if (needSync) S.needSync = needSync; else delete S.needSync; } // this phone keeps its own sound, pads and songs
+      S.log = [...p.log, ...extra].sort((a, b) => a[0] < b[0] ? -1 : 1).slice(-400); await ask1(['rounds'], 'readwrite', t => { const o = t.objectStore('rounds'); for (const q of p.rounds) o.put({ ...q, who }); }).catch(() => {});
+      S.online = true; localStorage['pocket:key:' + who] = key; delete localStorage['pocket:sent:' + who]; store(); location.reload(); return;
+    }
+    S.online = true; localStorage['pocket:key:' + who] = key; delete localStorage['pocket:sent:' + who]; store(); netView(); tell('Saving\u2026'); await sync();
+  } catch { tell('Could not reach the server. Try again.'); }
+}
+$('pNetF').onsubmit = async e => {
+  e.preventDefault(); const who = me, kk = 'pocket:key:' + who, on = S.online && localStorage[kk]; if (!on) { const p = $('pPass').value; $('pPass').value = ''; return signIn(p); }
+  $('pSync').textContent = 'Removing\u2026';
+  try { const res = await post({ name: who, key: localStorage[kk], remove: true }); if (!res.ok && res.status !== 403) throw 0; S.online = false; store(); delete localStorage[kk]; delete localStorage['pocket:sent:' + who]; netView(); $('pSync').textContent = res.ok ? 'Stopped. Your data is off the server, and off the public page within a few hours. Its past versions stay in the page history.' : 'Stopped on this device.'; } catch { $('pSync').textContent = 'Could not reach the server, so nothing changed. Try again.'; }
 };
 let packed = null; $('pAll').onclick = async () => {
   const done = t => $('pMsg').textContent = t; packed = await progress(); const f = new File([packed], 'pocket-progress.json', { type: 'application/json' });

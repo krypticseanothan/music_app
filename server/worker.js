@@ -11,6 +11,7 @@ export class Book {
   constructor(ctx, env) {
     this.env = env; this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS players (name TEXT PRIMARY KEY, key TEXT, claim TEXT, saved TEXT, state TEXT)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS tries (who TEXT PRIMARY KEY, n INTEGER, since INTEGER)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS log (name TEXT, at TEXT, row TEXT, PRIMARY KEY (name, at))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS rounds (name TEXT, id INTEGER, round TEXT, PRIMARY KEY (name, id))');
   }
@@ -28,18 +29,21 @@ export class Book {
     // Anyone may register a name while OPEN is "1" and there is room. Names in RESERVED always have a place, and names in BLOCKED never do.
     const list = v => (v || '').split(',').map(n => n.trim().toLowerCase()).filter(Boolean), low = typeof name === 'string' ? name.toLowerCase() : '';
     if (!/^[\p{L}\p{N} _-]{1,20}$/u.test(name || '') || low === 'guest' || list(this.env.BLOCKED).includes(low)) return say(400, 'This name cannot be used');
+    // `key` is made from the player's password in the browser, so the password itself never arrives. Only a hash of the key is kept.
+    if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) return say(400, 'Bad data');
+    const k = await hash(name + ':' + key), claim = String(this.env.CLAIM || '1'), had = all('SELECT key, claim FROM players WHERE name = ?', name)[0], who = req.headers.get('cf-connecting-ip') || 'unknown', now = Date.now();
+    this.sql.exec('DELETE FROM tries WHERE since < ?', now - 15 * 60000); if ((all('SELECT n FROM tries WHERE who = ?', who)[0]?.n || 0) >= 10) return say(429, 'Too many wrong passwords');
+    if (had && had.key !== k && (had.claim === claim || b.login === true || b.remove === true)) { this.sql.exec('INSERT INTO tries (who, n, since) VALUES (?, 1, ?) ON CONFLICT (who) DO UPDATE SET n = n + 1', who, now); return say(403, 'Wrong password'); } // raising CLAIM lets a forgotten password be replaced
+    if (b.login === true) return !had && all('SELECT name FROM players').some(p => p.name.toLowerCase() === low) ? say(409, 'Saved with different capitals') : json({ known: !!had });
     if (b.remove === true) { // a player may take their own data back
-      const p = all('SELECT key FROM players WHERE name = ?', name)[0]; if (p && p.key !== await hash(String(key))) return say(403, 'Saved from another browser');
       for (const t of ['players', 'log', 'rounds']) this.sql.exec(`DELETE FROM ${t} WHERE name = ?`, name); return say(200, 'Removed');
     }
-    if (typeof key !== 'string' || !/^[0-9a-f]{48}$/.test(key) || !state || typeof state !== 'object' || Array.isArray(state) || !Array.isArray(log) || !Array.isArray(rounds) || log.length > 200 || rounds.length > 100 || !log.every(w => isRow(w, name)) || !rounds.every(isRound)) return say(400, 'Bad data');
+    if (!state || typeof state !== 'object' || Array.isArray(state) || !Array.isArray(log) || !Array.isArray(rounds) || log.length > 200 || rounds.length > 100 || !log.every(w => isRow(w, name)) || !rounds.every(isRound)) return say(400, 'Bad data');
     const text = JSON.stringify(state); if (text.length > MAX_STATE) return say(413, 'Too long');
-    const k = await hash(key), claim = String(this.env.CLAIM || '1'), had = all('SELECT key, claim FROM players WHERE name = ?', name)[0];
     if (!had) {
       const names = all('SELECT name FROM players').map(p => p.name.toLowerCase()), kept = list(this.env.RESERVED); if (names.includes(low)) return say(403, 'Name taken');
       if (!kept.includes(low) && (this.env.OPEN !== '1' || new Set([...names, ...kept]).size >= MAX_PLAYERS)) return say(409, 'No room for new players');
     }
-    if (had && had.claim === claim && had.key !== k) return say(403, 'Saved from another browser'); // the first browser to use a name owns it, until CLAIM changes
     this.sql.exec('INSERT OR REPLACE INTO players (name, key, claim, saved, state) VALUES (?, ?, ?, ?, ?)', name, k, claim, new Date().toISOString(), text);
     for (const w of log) this.sql.exec('INSERT OR REPLACE INTO log (name, at, row) VALUES (?, ?, ?)', name, w[0], JSON.stringify(w));
     for (const q of rounds) this.sql.exec('INSERT OR REPLACE INTO rounds (name, id, round) VALUES (?, ?, ?)', name, q.id, JSON.stringify(q));

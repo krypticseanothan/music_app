@@ -7,7 +7,7 @@ workers_dev = true
 OPEN = "1"              # "1" lets new players register, up to 10 in all. "0" stops new names; existing ones keep saving
 RESERVED = "seanothan"  # names that always have a place, separated by commas
 BLOCKED = ""            # names that may not save
-CLAIM = "1"             # raise this to let a new phone or browser take over the names
+CLAIM = "1"             # raise this if someone forgets their password: the next save under each old name sets a new one
 
 [[durable_objects.bindings]]
 name = "BOOK"
