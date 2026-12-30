@@ -559,7 +559,7 @@ try { S = Object.assign(S, JSON.parse(localStorage.pocket || '{}')); } catch {}
 const MAXP = 10, cleanName = t => t.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 20); let players = [], me = ''; const slot = n => 'pocket:u:' + n;
 try { players = JSON.parse(localStorage['pocket:players'] || '[]'); me = localStorage['pocket:me'] || ''; if (me) S = Object.assign(S, JSON.parse(localStorage[slot(me)] || '{}')); } catch {}
 const store = () => { try { localStorage[me ? slot(me) : 'pocket'] = JSON.stringify(S); } catch {} };
-const SYNC = '';                         // address of the optional progress server, see server/README.md
+const SYNC = 'https://pocket.krypticseanothan.workers.dev'; // address of the optional progress server, see server/README.md
 // One-time repair. On 2026-12-30 three Rock rounds were played to a click that sounded a beat late. This finds that player by those rounds, removes them,
 // takes back what was learned from them, and gives guest progress its owner's name. A copy from before is kept in pocket:before-repair.
 const LATE = ['2026-12-30T04:48:32Z', '2026-12-30T04:49:19Z', '2026-12-30T04:52:33Z'], OWNER = 'seanothan', isLate = w => LATE.includes(w[0]) && w[2] === 'drums' && w[3] === 'Rock';
@@ -1786,7 +1786,7 @@ async function syncOpen() {
 function syncClose() { $('sync').hidden = true; delete S.needSync; store(); stop(); modeView(); marks(); lagView(); }
 function syncView() {
   const r = run; if (!r?.sync) return; lagView(); const n = r.hits.length, q = r.said; $('syncHit').textContent = n < 1 ? 'You can also hit any drum along with the clicks. Join in whenever you like.' : n < 6 ? `Heard ${n}. Keep going.` : q.lag == null ? 'Those hits are too uneven to use so far. Keep going, or set it by eye.' : `Your hits suggest ${Math.max(0, Math.round(q.lag * 100) * 10)} ms.`; $('syncUse').hidden = q?.lag == null;
-  $('syncInfo').textContent = `Version 21. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
+  $('syncInfo').textContent = `Version 22. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
 }
 function syncPaint() { const now = clock() - soundLag(), s = now - run.t0, f = s - Math.floor(s), hit = s >= 0 ? Math.exp(-f / .11) : 0, el = $('syncDot'); one = ((Math.floor(s) % 4) + 4) % 4 === 0; el.style.background = `rgba(${one ? '255,92,80' : '157,240,201'},${(.1 + .9 * hit).toFixed(3)})`; $('syncRing').style.transform = `scale(${(1 + 1.1 * (1 - f)).toFixed(3)})`; $('syncRing').style.opacity = (.15 + .6 * f).toFixed(3); }
 
@@ -1890,7 +1890,7 @@ async function gather() {
   let rounds = []; try { rounds = (await ask1(['rounds'], 'readonly', t => t.objectStore('rounds').getAll())).filter(q => q.who === me).map(({ who, ...q }) => q); } catch {}
   const { songs, vox, ...state } = JSON.parse(JSON.stringify(S)), own = new Set((songs || []).map(o => o.n).filter(Boolean)), hide = n => own.has(n) ? 'Added song' : n;
   state.log = (state.log || []).map(w => w.map((v, i) => i === 3 ? hide(v) : v)); for (const q of rounds) q.ex = hide(q.ex);
-  return { app: 'pocket', version: 21, saved: new Date().toISOString(), state, rounds };
+  return { app: 'pocket', version: 22, saved: new Date().toISOString(), state, rounds };
 }
 async function progress() { const g = await gather(); g.state.log.forEach(w => w[1] = 'reference'); return JSON.stringify(g, null, 1); }
 // Sends named players' progress to the server: the current state, plus rounds it hasn't had yet. The key is made from the player's password, which is never sent or stored.

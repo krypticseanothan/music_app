@@ -1,0 +1,9 @@
+// Tries the live server with a throwaway player, then removes it. Run by the "Check server" GitHub job.
+import { readFileSync } from 'node:fs'; import { randomBytes } from 'node:crypto';
+const url = readFileSync('index.html', 'utf8').match(/const SYNC = '([^']*)'/)[1], name = 'check ' + randomBytes(3).toString('hex'), key = randomBytes(32).toString('hex'), at = new Date().toISOString().slice(0, 19) + 'Z'; let bad = 0;
+const post = async (o, origin = 'https://krypticseanothan.github.io') => { const r = await fetch(url, { method: 'POST', headers: { origin, 'content-type': 'text/plain' }, body: JSON.stringify({ name, key, ...o }) }); return [r.status, await r.text()]; }, is = (what, got, want) => { const ok = got === want; if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', what, got); };
+const data = { state: { iq: { drums: 90 } }, log: [[at, name, 'drums', 'Quarters', '', '60 bpm', 90, 1, 1, 1, 1, 1, '', 1, '', 0, 0, 0]], rounds: [{ id: Date.now(), ex: 'Quarters', iq: 90 }] };
+is('running', (await fetch(url)).status, 200); is('new name', (await post({ login: true }))[1], '{"known":false}'); is('save', (await post(data))[0], 200); is('save again', (await post(data))[0], 200); is('sign in', (await post({ login: true }))[1], '{"known":true}');
+const p = await (await fetch(url + '/player?name=' + encodeURIComponent(name))).json(); is('read back', [p.log?.length, p.rounds?.length, p.state?.iq?.drums].join(), '1,1,90'); is('no key in data', JSON.stringify(p).includes(key), false);
+is('wrong password', (await post({ key: 'a'.repeat(64), login: true }))[0], 403); is('other site', (await post(data, 'https://example.com'))[0], 403); is('remove', (await post({ remove: true }))[0], 200); is('gone', (await fetch(url + '/player?name=' + encodeURIComponent(name))).status, 404);
+console.log('players now:', await (await fetch(url + '/players')).text()); process.exit(bad ? 1 : 0);

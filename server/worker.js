@@ -29,14 +29,14 @@ export class Book {
     // Anyone may register a name while OPEN is "1" and there is room. Names in RESERVED always have a place, and names in BLOCKED never do.
     const list = v => (v || '').split(',').map(n => n.trim().toLowerCase()).filter(Boolean), low = typeof name === 'string' ? name.toLowerCase() : '';
     if (!/^[\p{L}\p{N} _-]{1,20}$/u.test(name || '') || low === 'guest' || list(this.env.BLOCKED).includes(low)) return say(400, 'This name cannot be used');
-    // `key` is made from the player's password in the browser, so the password itself never arrives. Only a hash of the key is kept.
+    // The key is made from the player's password in the browser, so the password itself never arrives. Only a hash of the key is kept.
     if (typeof key !== 'string' || !/^[0-9a-f]{64}$/.test(key)) return say(400, 'Bad data');
     const k = await hash(name + ':' + key), claim = String(this.env.CLAIM || '1'), had = all('SELECT key, claim FROM players WHERE name = ?', name)[0], who = req.headers.get('cf-connecting-ip') || 'unknown', now = Date.now();
     this.sql.exec('DELETE FROM tries WHERE since < ?', now - 15 * 60000); if ((all('SELECT n FROM tries WHERE who = ?', who)[0]?.n || 0) >= 10) return say(429, 'Too many wrong passwords');
-    if (had && had.key !== k && (had.claim === claim || b.login === true || b.remove === true)) { this.sql.exec('INSERT INTO tries (who, n, since) VALUES (?, 1, ?) ON CONFLICT (who) DO UPDATE SET n = n + 1', who, now); return say(403, 'Wrong password'); } // raising CLAIM lets a forgotten password be replaced
+    if (had && had.key !== k && (had.claim === claim || b.remove === true)) { this.sql.exec('INSERT INTO tries (who, n, since) VALUES (?, 1, ?) ON CONFLICT (who) DO UPDATE SET n = n + 1', who, now); return say(403, 'Wrong password'); } // raising CLAIM lets a forgotten password be replaced
     if (b.login === true) return !had && all('SELECT name FROM players').some(p => p.name.toLowerCase() === low) ? say(409, 'Saved with different capitals') : json({ known: !!had });
     if (b.remove === true) { // a player may take their own data back
-      for (const t of ['players', 'log', 'rounds']) this.sql.exec(`DELETE FROM ${t} WHERE name = ?`, name); return say(200, 'Removed');
+      for (const t of ['players', 'log', 'rounds']) this.sql.exec('DELETE FROM ' + t + ' WHERE name = ?', name); return say(200, 'Removed');
     }
     if (!state || typeof state !== 'object' || Array.isArray(state) || !Array.isArray(log) || !Array.isArray(rounds) || log.length > 200 || rounds.length > 100 || !log.every(w => isRow(w, name)) || !rounds.every(isRound)) return say(400, 'Bad data');
     const text = JSON.stringify(state); if (text.length > MAX_STATE) return say(413, 'Too long');
@@ -47,8 +47,8 @@ export class Book {
     this.sql.exec('INSERT OR REPLACE INTO players (name, key, claim, saved, state) VALUES (?, ?, ?, ?, ?)', name, k, claim, new Date().toISOString(), text);
     for (const w of log) this.sql.exec('INSERT OR REPLACE INTO log (name, at, row) VALUES (?, ?, ?)', name, w[0], JSON.stringify(w));
     for (const q of rounds) this.sql.exec('INSERT OR REPLACE INTO rounds (name, id, round) VALUES (?, ?, ?)', name, q.id, JSON.stringify(q));
-    this.sql.exec('DELETE FROM log WHERE name = ?1 AND at NOT IN (SELECT at FROM log WHERE name = ?1 ORDER BY at DESC LIMIT ?2)', name, MAX_ROWS);
-    this.sql.exec('DELETE FROM rounds WHERE name = ?1 AND id NOT IN (SELECT id FROM rounds WHERE name = ?1 ORDER BY id DESC LIMIT ?2)', name, MAX_ROWS);
+    this.sql.exec('DELETE FROM log WHERE name = ? AND at NOT IN (SELECT at FROM log WHERE name = ? ORDER BY at DESC LIMIT ?)', name, name, MAX_ROWS);
+    this.sql.exec('DELETE FROM rounds WHERE name = ? AND id NOT IN (SELECT id FROM rounds WHERE name = ? ORDER BY id DESC LIMIT ?)', name, name, MAX_ROWS);
     return say(200, 'Saved');
   }
 }
