@@ -730,12 +730,12 @@ if (S.v === 4) {                             // the score got stricter above 100
 }
 if (S.v === 7) {                             // the scale got stricter again above 95, so saved scores move with it
   const old = [[0, 80], [.4, 81], [.46, 83], [.65, 92], [.79, 102], [.85, 108], [.9, 118], [.935, 128], [.97, 146], [.99, 160]], back = y => { y = y > 105 ? 105 + (y - 105) / .82 : y; let i = 1; while (i < old.length - 1 && old[i][1] < y) i++; const [a, p] = old[i - 1], [b, q] = old[i]; return Math.max(0, Math.min(1, a + (b - a) * (y - p) / (q - p))); }; for (const k in S.iq) S.iq[k] = Math.round(curve(back(S.iq[k]), .6) * 10) / 10; S.guess = {}; S.gate = {}; S.since = Date.now(); S.v = 8; store(); }
-if (S.v === 8 || S.v === 9) { if (S.v === 8 || S.lat.drums != null || S.vis != null) S.needSync = 1; delete S.lat.drums; delete S.vis; S.v = 10; store(); } // the old test could store a wrong delay
+if (S.v >= 8 && S.v <= 10) { if (S.v === 8 || S.lat.drums != null || S.vis != null) S.needSync = 1; delete S.lat.drums; delete S.vis; S.v = 11; store(); } // the old test could store a wrong delay
 S.mode = S.inst === 'voice' ? 'ex' : 'click';
 if (!(S.v >= 5)) { if (!S.v) {                              // older saves had one lane for all toms
   for (const o of S.songs) if (o.inst === 'drums') for (const e of o.ev) e.lane = e.lane > 3 ? e.lane + 2 : e.lane;
   for (const k in S.map) if (S.map[k] === 'tom') S.map[k] = 'tom1'; }
-  S.v = 10; S.iq = {}; S.guess = {}; S.ex.drums = 1; delete S.bpm.drums; store();
+  S.v = 11; S.iq = {}; S.guess = {}; S.ex.drums = 1; delete S.bpm.drums; store();
 }
 // ---------- Which hand ----------
 // MIDI can't tell hands apart, so each note is given the hand a teacher would ask for, and the player is trusted to use it.
@@ -852,7 +852,7 @@ function build(t0, reps) {               // chart with times in seconds
 }
 
 // ---------- Audio ----------
-let ctx, det, master, demoBus, stream, srcNode, midiOK = false, connected = {}, clockOff = -1e9;
+let ctx, det, master, demoBus, stream, srcNode, midiOK = false, connected = {}, clockOff = -1e9, anchor = null, drawn = -1e9, lead = 0, renewed = -1e9;
 async function listener() {              // finds note starts in the incoming sound. Drums send MIDI, so they never need it, and it can add delay on phones
   if (det) return;
     const mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
@@ -871,11 +871,19 @@ async function listener() {              // finds note starts in the incoming so
     det.connect(mute); demoBus = ctx.createGain(); demoBus.connect(det);
 }
 async function audio() {
+  // Running ahead is allowed for below, but past what can be scheduled for, a tap starts a new one. Only a tap may do that on a phone.
+  if (ctx && lead > 1.8 && drums() && !stream && (!run || run.paused) && navigator.userActivation?.isActive && clock() - renewed > 5) { renewed = clock(); drop(); }
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination);
   }
-  if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 700))]); syncClock();
+  if (ctx.state !== 'running') {
+    const asked = clock(), c0 = ctx.currentTime, fresh = anchor == null, moved = async ms => { const end = clock() + ms / 1000; while (ctx.currentTime <= c0 && clock() < end) await new Promise(r => setTimeout(r, 4)); };
+    await Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 700))]); await moved(300);
+    const off = Math.min(ctx.currentTime - clock(), c0 - asked); anchor = fresh ? off : anchor - Math.max(0, drawn - off); drawn = off; clk = [off];
+    if (fresh) for (let i = 0; i < 24; i++) { await new Promise(r => setTimeout(r, 25)); syncClock(); }   // a phone often leaps right after starting, so look before counting in
+  }
+  syncClock();
   if (!drums()) { await listener(); det.tell({ len: INST[S.inst].seg }); }
 }
 function tone(at, f, dur, vol, type = 'square') {
@@ -926,8 +934,9 @@ async function connect(id) {
   }
 }
 async function freshSound() {            // throw the sound system away and start a new one
-  const old = ctx; disconnect2(); ctx = det = master = demoBus = null; clk = []; clockOff = -1e9; heardAt.length = 0; try { await old?.close(); } catch {} await audio();
+  disconnect2(); drop(); await audio();
 }
+function drop() { const old = ctx; ctx = det = master = demoBus = anchor = null; clk = []; clockOff = drawn = -1e9; lead = 0; heardAt.length = 0; old?.close().catch(() => {}); }
 function disconnect2() { an = null; srcNode?.disconnect(); stream?.getTracks().forEach(t => t.stop()); stream = srcNode = null; connected.guitar = connected.bass = connected.voice = false; }
 function disconnect() { an = null; connected.voice = false; srcNode?.disconnect(); stream?.getTracks().forEach(t => t.stop()); stream = srcNode = null; connected.guitar = connected.bass = false; $('conn').textContent = 'Connect'; $('meter').hidden = true; $('cStat').textContent = 'Disconnected.'; }
 const toCtx = ms => ms / 1000, clock = () => performance.now() / 1000, sched = t => Math.max(ctx.currentTime, t + clockOff); // rounds are timed by the device clock; sched converts to audio time, which phones may stop at any moment
@@ -975,7 +984,7 @@ let lvl = 0;
 function fromDet(m) {
   if (m.level != null) { lvl = Math.max(m.level, lvl * .8); return; }
   if (drums() || isVoice()) return;
-  const mt = m.t - clockOff; if (run?.kind === 'lat') { latHit(mt); return; }
+  const mt = m.t - clockOff - lead; if (run?.kind === 'lat') { latHit(mt); return; }
   const a = analyze(m.seg, m.rate, S.inst, S.tune[S.inst] || 0);
   if (lesson) { teachHit(a, m); return; }
   if (!a || a.conf < .4) { hit(mt, -1); return; }
@@ -998,7 +1007,7 @@ async function start(kind, tapped) {
   if (isFree() && kind === 'play') return startFree();
   menu(false); sheets(); S.mode = 'ex'; picking = false; modeView();
   stop(); await audio();
-  const slow = ex().song && S.rec && recs[ex().id] ? slowed() : null, beat = beatLen(), t0 = clock() + .25 + 4 * beat, ch = build(t0, rounds());
+  const slow = ex().song && S.rec && recs[ex().id] ? slowed() : null, beat = beatLen(), t0 = clock() + lead + .25 + 4 * beat, ch = build(t0, rounds());
   run = { kind, ...ch, graces: ch.notes.some(n => n.gr), t0, beat, next: 0, nb: -4, nx: 0, extra: 0, xs: [], src: [], win: Math.min(WIN, ch.gap * .48), lat: kind === 'demo' ? 0 : hitLag() }; noteGuess(run);
   if (kind === 'show') { run.end = Math.min(run.end, t0 + (e => e.id === 'k3' ? 5 : 4)(ex()) * run.bar * beat + (ex().id === 'k3' ? -run.bar * beat + beat : 0)); run.notes = run.notes.filter(n => n.t < run.end - .01); }
   if (kind === 'demo') ch.notes.forEach((n, i) => { n.demo = n.t + (Math.random() + Math.random() - 1) * .045 + .006; n.skip = i % 13 === 12; });
@@ -1040,12 +1049,20 @@ const soundLag = () => Math.min(1.5, S.vis != null ? S.vis / 1000 : drums() && S
 function lagView() { const v = Math.round(soundLag() * 1000); for (const e of document.querySelectorAll('.lagV')) e.textContent = v + ' ms'; }
 function setLag(d) { S.vis = Math.max(0, Math.min(1500, Math.round(soundLag() * 100) * 10 + d)); store(); if (run && run.kind !== 'lat') { run.vl = soundLag(); run.lat = hitLag(); } lagView(); }
 let tickGap = 0, lastTick = clock(); let stuck = { t: -1, at: 0 }, nudge = 0;
-function syncClock() { const c = ctx.currentTime, off = c - clock(); clk.push(off); if (clk.length > 40) clk.shift(); if (clk.length > 4 && clk.slice(-4).every(v => v < clockOff - .03)) clk = clk.slice(-4); clockOff = Math.max(...clk); if (c !== stuck.t) stuck = { t: c, at: clock() }; listen(); }
+// Phones can prepare sound faster than they play it. currentTime counts what was prepared, so it leaps ahead, and everything placed by it is heard late
+// by the size of the leap, until the sound system is replaced. So `anchor` keeps the offset from before any leap and `lead` is how far ahead it has run.
+function syncClock() {
+  const c = ctx.currentTime, off = c - clock(); anchor ??= off; clk.push(off); if (clk.length > 40) clk.shift();
+  if (clk.length > 4 && clk.slice(-4).every(v => v < drawn - .03)) { clk = clk.slice(-4); anchor -= drawn - Math.max(...clk); }   // it stopped for a moment, so both fall together
+  drawn = Math.max(...clk); if (drawn < anchor) anchor = drawn; else if (drawn - anchor < .04) anchor += Math.min(drawn - anchor, 2e-6);
+  lead = drawn - anchor > .04 ? drawn - anchor : 0; clockOff = lead ? anchor : drawn;
+  if (c !== stuck.t) stuck = { t: c, at: clock() }; listen();
+}
 function wakeAudio() { if (clock() - nudge < 1) return; if (ctx.state !== 'running') { nudge = clock(); ctx.resume().catch(() => {}); } else if (clock() - stuck.at > 1.2) { nudge = clock(); ctx.suspend().then(() => ctx.resume()).catch(() => {}); } } // says it is running but isn't moving: switch it off and on
 function tick() {                        // schedule sound a little ahead, and mark misses
   if (!ctx) return;
   syncClock(); if (!run || run.paused) return; wakeAudio();
-  const now = clock(), ahead = now + .35; tickGap = Math.max(tickGap * .995, now - lastTick); lastTick = now; if (run.sing) tickSing(now); if (!run) return;
+  const now = clock(), ahead = now + .35 + Math.min(2, lead); tickGap = Math.max(tickGap * .995, now - lastTick); lastTick = now; if (run.sing) tickSing(now); if (!run) return;
   for (let b = run.bt(run.nb); b < ahead && b < run.end - .01; b = run.bt(++run.nb)) if (S.click || run.free || run.nb < (run.cin || 0) || run.kind === 'lat') b > now - .1 && run.src.push(tone(sched(b), (run.nb < 0 ? run.nb % 4 : run.nb % run.bar) ? 1100 : 1600, .04, run.sing ? .12 : .35));
   if (run.kind === 'lat') return; if (run.sing) return;
   if (run.free) { const quiet = now - run.last; if (run.notes.length >= 10 && quiet > 5) finish(); return; }
@@ -1281,7 +1298,7 @@ class Pulse {
 }
 const isFree = () => S.mode === 'click' || S.mode === 'free';
 async function startFree() {
-  stop(); menu(false); sheets(); await audio(); const beat = 60 / S.click_bpm, click = S.mode === 'click', t0 = clock() + .25 + (click ? 4 * beat : 0);
+  stop(); menu(false); sheets(); await audio(); const beat = 60 / S.click_bpm, click = S.mode === 'click', t0 = clock() + lead + .25 + (click ? 4 * beat : 0);
   run = { kind: 'play', free: S.mode, t0, end: Infinity, beat, bar: 4, bt: i => click || i < 0 ? t0 + i * beat : Infinity, nb: click ? -4 : 0, notes: [], src: [], extra: 0, xs: [], lat: hitLag(), pulse: new Pulse(click ? { P: beat, at: t0 } : null), last: clock(), grid: [] }; noteGuess(run);
   awake(); $('play').textContent = 'Finish'; $('demo').disabled = true; $('crit').replaceChildren(); $('split').replaceChildren(); $('why').replaceChildren(); $('nums').replaceChildren(); if (!click) say('Just play', 'I will find your tempo');
 }
@@ -1383,7 +1400,7 @@ function hum(at, m, dur, vol, to) {      // a soft, plain tone to match
 }
 async function startSing(mode) {
   menu(false); sheets(); if (mode !== 'free') { S.mode = 'ex'; picking = false; } modeView(); stop(); await audio(); awake(); if (mode === 'play' && S.sing.root == null) mode = 'root';
-  const beat = 60 / $('bpm').value, base = clock() + .25, timed = mode === 'play' || mode === 'show', t0 = base + (timed ? 4 * beat : 0), q = timed ? songOf(ex(), t0, beat, rootNow()) : { tg: [], starts: [base], end: Infinity };
+  const beat = 60 / $('bpm').value, base = clock() + lead + .25, timed = mode === 'play' || mode === 'show', t0 = base + (timed ? 4 * beat : 0), q = timed ? songOf(ex(), t0, beat, rootNow()) : { tg: [], starts: [base], end: Infinity };
   run = { kind: 'sing', sing: mode, ...q, t0, beat, bar: ex().m || 4, bt: i => timed ? t0 + i * beat : Infinity, nb: timed ? -4 : 0, fr: [], src: [], notes: [], xs: [], marks: [], band: [], nq: 0, cue: 0, last: base, hold: [] };
   $('play').textContent = 'Stop'; if (mode === 'root') speak('First, sing any note that feels easy, and hold it.');
 }
@@ -1744,12 +1761,12 @@ function playedLag(h) {                  // join in on any click: only where eac
   if (h.length < 6) return null; let x = 0, y = 0; for (const t of h) { x += Math.cos(2 * Math.PI * t); y += Math.sin(2 * Math.PI * t); } const mid = Math.atan2(y, x) / (2 * Math.PI), d = h.map(t => { const v = t - mid; return v - Math.round(v); }), off = med(d), wide = med(d.map(v => Math.abs(v - off))); let lag = mid + off; lag -= Math.floor(lag + .15); if (soundLag() > .85) lag += Math.round(soundLag() - lag); return wide > .06 ? { wide } : { lag };
 }
 async function syncOpen() {
-  menu(false); sheets(); stop(); await audio(); awake(); const t0 = clock() + .5; run = { kind: 'lat', sync: true, t0, beat: 1, bar: 4, bt: i => t0 + i, nb: 0, end: Infinity, notes: [], src: [], d: [], hits: [], said: null }; tickGap = 0; lastTick = clock(); $('sync').hidden = false; syncView();
+  menu(false); sheets(); stop(); await audio(); awake(); const t0 = clock() + lead + .5; run = { kind: 'lat', sync: true, t0, beat: 1, bar: 4, bt: i => t0 + i, nb: 0, end: Infinity, notes: [], src: [], d: [], hits: [], said: null }; tickGap = 0; lastTick = clock(); $('sync').hidden = false; syncView();
 }
 function syncClose() { $('sync').hidden = true; delete S.needSync; store(); stop(); modeView(); marks(); lagView(); }
 function syncView() {
   const r = run; if (!r?.sync) return; lagView(); const n = r.hits.length, q = r.said; $('syncHit').textContent = n < 1 ? 'You can also hit any drum along with the clicks. Join in whenever you like.' : n < 6 ? `Heard ${n}. Keep going.` : q.lag == null ? 'Those hits are too uneven to use so far. Keep going, or set it by eye.' : `Your hits suggest ${Math.max(0, Math.round(q.lag * 100) * 10)} ms.`; $('syncUse').hidden = q?.lag == null;
-  $('syncInfo').textContent = `Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
+  $('syncInfo').textContent = `Version 17. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
 }
 function syncPaint() { const now = clock() - soundLag(), s = now - run.t0, f = s - Math.floor(s), hit = s >= 0 ? Math.exp(-f / .11) : 0, el = $('syncDot'); one = ((Math.floor(s) % 4) + 4) % 4 === 0; el.style.background = `rgba(${one ? '255,92,80' : '157,240,201'},${(.1 + .9 * hit).toFixed(3)})`; $('syncRing').style.transform = `scale(${(1 + 1.1 * (1 - f)).toFixed(3)})`; $('syncRing').style.opacity = (.15 + .6 * f).toFixed(3); }
 
@@ -1829,6 +1846,7 @@ const root = document.documentElement;
 function turn() { if (/INPUT/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range') return; const a = innerWidth, b = innerHeight, up = b > a; root.classList.toggle('rot', up); root.classList.toggle('short', Math.min(a, b) < 460); root.style.setProperty('--w', Math.max(a, b) + 'px'); root.style.setProperty('--h', Math.min(a, b) + 'px'); edgePx(); } // iPhones don't let a web page lock the screen, so an upright screen gets a sideways page
 addEventListener('resize', turn); turn();
 function menu(on, id) { if (root.classList.contains('first')) return; root.classList.toggle('open', on); if (on) $('menu').scrollTop = 0; $('menuBtn').setAttribute('aria-expanded', on); if (on && id) { document.querySelectorAll('#menu details').forEach(d => d.open = d.id === id); } if (on) $('menuX').focus({ preventScroll: true }); }
+document.addEventListener('click', () => { if (!ctx && drums()) audio(); }, { capture: true, once: true }); // start the sound at the first tap, so it has settled before a round
 const enter = () => { if (run?.kind === 'lat') stop(); root.classList.remove('first'); scrollTo(0, 0); if (S.needSync) syncOpen(); };
 $('menuBtn').onclick = () => menu(true); $('menuX').onclick = $('goSong').onclick = () => { menu(false); if (event?.currentTarget === $('goSong')) { page('ex'); choosing(false); } }; $('shade').onclick = () => { menu(false); sheets(); }; $('chip').onclick = () => menu(true, 'dev-d'); $('go').onclick = $('later').onclick = enter;
 addEventListener('keydown', e => { if (e.key === 'Escape') { menu(false); sheets(); } });
@@ -2016,6 +2034,6 @@ async function storyView(keep) {
   if (keep) $('story').scrollTop = storyAt;
 }
 $('storyBtn').onclick = () => { menu(false); storyView(); };
-window.pocketDebug = { freshSound, hasDetector: () => !!det, playedLag, syncOpen, soundLag, hitLag, setLag, heardAt, TALK, talkNew, talkSee, talkPick, catsOf, dayCard, loudOf, usual: () => S.loud, history, storyView, forYouK: forYou, recentSources, engrave,  tempoQ: () => tempoQ(), talk: () => S.talk, gates: () => S.gate, sing: () => S.sing, lastSing: () => lastSing, startSing, pitchOf, hzToM, teach: () => S.teach, STR, SHAPES, JAZZY, chart, chordOf, shape, list, midiOf, start, pause, resume, curve, trimExtras, handLine, build, page,  outlook, signature, compareHabits, remember, guessFrom, guessLearn, hab: () => S.hab, guess: () => S.guess, get run() { return run; }, scoreRound, Pulse, findPauses, betweenDrums, forYou, skill: () => S.skill, levelOf, coach, hit, ex, parseBle, takeToMidi, now: clock, audio: () => ctx, steady, bars: () => rounds() * loopBars() };
+window.pocketDebug = { lead: () => lead, freshSound, hasDetector: () => !!det, playedLag, syncOpen, soundLag, hitLag, setLag, heardAt, TALK, talkNew, talkSee, talkPick, catsOf, dayCard, loudOf, usual: () => S.loud, history, storyView, forYouK: forYou, recentSources, engrave,  tempoQ: () => tempoQ(), talk: () => S.talk, gates: () => S.gate, sing: () => S.sing, lastSing: () => lastSing, startSing, pitchOf, hzToM, teach: () => S.teach, STR, SHAPES, JAZZY, chart, chordOf, shape, list, midiOf, start, pause, resume, curve, trimExtras, handLine, build, page,  outlook, signature, compareHabits, remember, guessFrom, guessLearn, hab: () => S.hab, guess: () => S.guess, get run() { return run; }, scoreRound, Pulse, findPauses, betweenDrums, forYou, skill: () => S.skill, levelOf, coach, hit, ex, parseBle, takeToMidi, now: clock, audio: () => ctx, steady, bars: () => rounds() * loopBars() };
 }
 </script></body></html>
