@@ -9,5 +9,6 @@ Pocket keeps progress in the player's own browser. This small Cloudflare Worker 
 A GitHub job (`.github/workflows/collect.yml`) then copies the data to the `stats` branch every three hours: `stats.csv`, and `players/<name>.json` with scores, settings and what the coach has learned.
 
 - **It is public.** The repo and the Worker's data can be read by anyone. Use nicknames. Added songs are left out.
-- **Only listed names are saved.** Add names to `PLAYERS` in `wrangler.toml`.
+- **Anyone can register**, up to 10 players, by adding a name in the app and choosing **Save online**. Set `OPEN` to `"0"` in `wrangler.toml` to stop new names, or list a name in `BLOCKED`.
+- **Players can remove themselves** with **Stop saving online**. Older copies stay in the `stats` branch's history.
 - **The first browser to use a name owns it.** To move to a new phone, raise `CLAIM` in `wrangler.toml` and deploy.

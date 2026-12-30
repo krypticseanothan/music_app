@@ -4,7 +4,9 @@ compatibility_date = "2026-10-01"
 workers_dev = true
 
 [vars]
-PLAYERS = "seanothan"   # names that may save, separated by commas
+OPEN = "1"              # "1" lets new players register, up to 10 in all. "0" stops new names; existing ones keep saving
+RESERVED = "seanothan"  # names that always have a place, separated by commas
+BLOCKED = ""            # names that may not save
 CLAIM = "1"             # raise this to let a new phone or browser take over the names
 
 [[durable_objects.bindings]]

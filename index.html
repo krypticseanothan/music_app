@@ -123,7 +123,7 @@ input[type=range]{touch-action:none;accent-color:var(--red);height:46px}
  <div id="welcome"><h2 id="wh">Connect your drums</h2><p>Plug in, press Connect, and play something.</p></div>
  <div class="seg" role="group" aria-label="Instrument"><button data-i="guitar">Guitar</button><button data-i="bass">Bass</button><button data-i="drums">Drums</button><button data-i="voice">Voice</button></div>
  <button id="storyBtn" class="later" style="width:100%;margin:4px 0 10px">Your progress</button>
- <details id="who-d" open><summary>Player</summary><div class="in"><p id="pNow"></p><div id="pList" class="row"></div><form id="pForm"><input id="pName" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Your name" aria-label="Player name"><button>Save</button></form><p id="pMsg" class="note" role="status"></p><p id="pSync" class="note"></p><div class="row later"><button id="pAll">Save progress file</button><button id="pCsv">Download stats (CSV)</button><button id="pDel">Remove this player</button></div></div></details>
+ <details id="who-d" open><summary>Player</summary><div class="in"><p id="pNow"></p><div id="pList" class="row"></div><form id="pForm"><input id="pName" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="Your name" aria-label="Player name"><button>Save</button></form><p id="pMsg" class="note" role="status"></p><div id="pNet" hidden><p id="pNetT" class="note"></p><button id="pOn">Save online</button></div><p id="pSync" class="note" role="status"></p><div class="row later"><button id="pAll">Save progress file</button><button id="pCsv">Download stats (CSV)</button><button id="pDel">Remove this player</button></div></div></details>
  <details id="dev-d" open><summary>Your device</summary><div class="in steps">
   <div><h3 id="sh">Connect</h3><p id="cHelp"></p><button class="go" id="conn">Connect</button><button id="mw" hidden>Open in MIDIWeb</button><select id="dev" hidden aria-label="Input"></select><div id="meter" hidden><i></i></div><p id="cStat" class="note" role="status"></p></div>
   <div id="monBox" hidden><h3>What your kit sends</h3><div id="mNow" class="big" style="margin-top:6px">Waiting for a hit</div><p id="mLog" class="note later" style="white-space:pre-line"></p><button id="mRec" class="later">Record</button><button id="mSave" hidden>Save as MIDI</button><p id="mStat" class="note later" role="status"></p></div>
@@ -576,9 +576,10 @@ function repair() {
   for (const k of ['on', 'off', 'sw', 'hand']) if (S.teach?.[k]) { S.teach[k].a = .25; S.teach[k].b = 0; }     // still knows what practice helps, but measures the size of the problem afresh
   const g = S.guess?.drums, t = S.tempo?.drums, own = o => { for (const k in o || {}) if (/^drumsRock\d/.test(k)) delete o[k]; }; own(g?.ex); own(t?.ex); own(S.gate); if (g && keep.length) { const a = keep.slice(-8).map(w => +w[6]); g.b = a.reduce((x, y) => x + y) / a.length; } if (t) t.last = null; if (S.talk?.drums) S.talk.drums.p = null;
   const was = me; if (me !== OWNER && !players.includes(OWNER)) { me = OWNER; players = was ? players.map(n => n === was ? OWNER : n) : [...players, OWNER]; S.log.forEach(w => w[1] = OWNER); }
-  S.fixRounds = { was, now: me }; try { localStorage[slot(me)] = JSON.stringify(S); localStorage['pocket:players'] = JSON.stringify(players); localStorage['pocket:me'] = me; if (was !== me) delete localStorage[was ? slot(was) : 'pocket']; } catch {}
+  S.online = true; S.fixRounds = { was, now: me }; try { localStorage[slot(me)] = JSON.stringify(S); localStorage['pocket:players'] = JSON.stringify(players); localStorage['pocket:me'] = me; if (was !== me) delete localStorage[was ? slot(was) : 'pocket']; } catch {}
 }
 try { repair(); } catch (e) { console.error(e); }
+if (me === OWNER && S.online === undefined && localStorage['pocket:before-repair']) { S.online = true; store(); } // repaired by version 19, before saving online was a choice
 const COLS = ['time', 'player', 'instrument', 'exercise', 'section', 'tempo', 'iq', 'steadiness', 'on_the_beat', 'notes_caught', 'loudness', 'on_beat_steady', 'off_beat_steady', 'on_beat_ms', 'off_beat_ms', 'missed', 'extra', 'skipped'];
 function record(sc, x) {
   const p = v => v == null ? '' : Math.round(v * 100), g = sc.split, row = [new Date().toISOString().slice(0, 19) + 'Z', me || 'guest', S.inst, x.free ? (x.free === 'free' ? 'Free play' : 'Metronome') : ex().n, x.free ? '' : $('sec').selectedOptions[0]?.text || '', x.free ? Math.round(x.bpm) + ' bpm' : $('bpmv').textContent, sc.iq, p(sc.steady), sc.free === 'free' ? '' : p(sc.beat), sc.free ? '' : p(sc.notes), p(sc.dyn), p(g.on?.steady), p(g.off?.steady), g.on ? Math.round(g.on.offset) : '', g.off ? Math.round(g.off.offset) : '', x.miss, x.extra, x.paused];
@@ -1785,7 +1786,7 @@ async function syncOpen() {
 function syncClose() { $('sync').hidden = true; delete S.needSync; store(); stop(); modeView(); marks(); lagView(); }
 function syncView() {
   const r = run; if (!r?.sync) return; lagView(); const n = r.hits.length, q = r.said; $('syncHit').textContent = n < 1 ? 'You can also hit any drum along with the clicks. Join in whenever you like.' : n < 6 ? `Heard ${n}. Keep going.` : q.lag == null ? 'Those hits are too uneven to use so far. Keep going, or set it by eye.' : `Your hits suggest ${Math.max(0, Math.round(q.lag * 100) * 10)} ms.`; $('syncUse').hidden = q?.lag == null;
-  $('syncInfo').textContent = `Version 19. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
+  $('syncInfo').textContent = `Version 20. Sound clock ran ahead ${Math.round(lead * 1000)} ms. Phone reports ${Math.round((ctx.outputLatency || 0) * 1000)} ms, ${heardAt.length > 8 ? 'app measures ' + Math.round(med(heardAt) * 1000) + ' ms' : 'app could not measure'}, slowest update ${Math.round(tickGap * 1000)} ms`;
 }
 function syncPaint() { const now = clock() - soundLag(), s = now - run.t0, f = s - Math.floor(s), hit = s >= 0 ? Math.exp(-f / .11) : 0, el = $('syncDot'); one = ((Math.floor(s) % 4) + 4) % 4 === 0; el.style.background = `rgba(${one ? '255,92,80' : '157,240,201'},${(.1 + .9 * hit).toFixed(3)})`; $('syncRing').style.transform = `scale(${(1 + 1.1 * (1 - f)).toFixed(3)})`; $('syncRing').style.opacity = (.15 + .6 * f).toFixed(3); }
 
@@ -1872,6 +1873,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { menu(false); sheets
 function status() { const on = !!connected[S.inst]; $('chip').classList.toggle('on', on); const t = on ? devName[S.inst] || 'Connected' : S.inst === 'drums' ? 'No kit connected' : 'Not connected'; if ($('chip').textContent !== t) $('chip').textContent = t; $('go').hidden = !on; $('later').hidden = on; $('latBox').hidden = isVoice() || root.classList.contains('first') && !on; $('monBox').hidden = !drums() || (root.classList.contains('first') && !on); }
 setInterval(status, 300);
 function playerList() {
+  netView(); $('pSync').textContent = '';
   $('pNow').textContent = me ? `Playing as ${me}` : 'Playing as a guest'; $('pList').replaceChildren(...players.filter(n => n !== me).map(n => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => become(n); return b; })); $('pDel').hidden = !me; $('pCsv').hidden = ![...players, ''].some(n => logOf(n).length);
 }
 const logOf = n => { if (n === me) return S.log; try { return JSON.parse(localStorage[n ? slot(n) : 'pocket'] || '{}').log || []; } catch { return []; } };
@@ -1879,7 +1881,7 @@ function become(n) { stop(); store(); try { localStorage['pocket:me'] = n; } cat
 $('pForm').onsubmit = e => {
   e.preventDefault(); const n = cleanName($('pName').value), had = players.find(q => q.toLowerCase() === n.toLowerCase()); if (!n) { $('pMsg').textContent = 'Type a name first, using letters or numbers.'; return; } if (had) return had === me ? ($('pMsg').textContent = 'That is you already.') : become(had);
   if (players.length >= MAXP) { $('pMsg').textContent = 'There are already 10 players here. Switch to one you no longer need and remove it first.'; return; }
-  const first = !players.length && !me, fresh = first ? S : { ...S, iq: {}, adapt: {}, skill: {}, log: [], hits: [], hab: {}, guess: {}, teach: {}, talk: {}, gate: {}, tempo: {}, sing: { root: null, hab: {}, tone: null }, last: {}, songs: [], ex: { drums: 1 }, bpm: {} }; // the first player keeps any guest progress; others start clean, with the same gear setup
+  const first = !players.length && !me, fresh = first ? S : { ...S, online: false, iq: {}, adapt: {}, skill: {}, log: [], hits: [], hab: {}, guess: {}, teach: {}, talk: {}, gate: {}, tempo: {}, sing: { root: null, hab: {}, tone: null }, last: {}, songs: [], ex: { drums: 1 }, bpm: {} }; // the first player keeps any guest progress; others start clean, with the same gear setup
   if (first) S.log.forEach(r => r[1] = n); players.push(n); try { localStorage['pocket:players'] = JSON.stringify(players); localStorage[slot(n)] = JSON.stringify(fresh); if (first) delete localStorage.pocket; } catch { $('pMsg').textContent = "This browser isn't saving anything, so players can't be kept."; return; } me = n; S = JSON.parse(JSON.stringify(fresh)); try { localStorage['pocket:me'] = n; } catch {} $('pName').value = ''; $('pMsg').textContent = `Welcome, ${n}.`; EX.drums[0] = forYou(); $('crit').replaceChildren(); $('split').replaceChildren(); $('why').replaceChildren(); $('nums').replaceChildren(); live = []; drawStrip(); $('rt').textContent = 'Your timing shows up here'; $('rp').textContent = 'Play a round to get your score.'; show(); playerList();
 };
 let sure = 0; $('pDel').onclick = () => { if (Date.now() - sure > 4000) { sure = Date.now(); $('pMsg').textContent = `Tap again to remove ${me} and all of their progress.`; return; } players = players.filter(n => n !== me); try { delete localStorage[slot(me)]; localStorage['pocket:players'] = JSON.stringify(players); localStorage['pocket:me'] = players[0] || ''; } catch {} location.reload(); };
@@ -1888,26 +1890,35 @@ async function gather() {
   let rounds = []; try { rounds = (await ask1(['rounds'], 'readonly', t => t.objectStore('rounds').getAll())).filter(q => q.who === me).map(({ who, ...q }) => q); } catch {}
   const { songs, vox, ...state } = JSON.parse(JSON.stringify(S)), own = new Set((songs || []).map(o => o.n).filter(Boolean)), hide = n => own.has(n) ? 'Added song' : n;
   state.log = (state.log || []).map(w => w.map((v, i) => i === 3 ? hide(v) : v)); for (const q of rounds) q.ex = hide(q.ex);
-  return { app: 'pocket', version: 19, saved: new Date().toISOString(), state, rounds };
+  return { app: 'pocket', version: 20, saved: new Date().toISOString(), state, rounds };
 }
 async function progress() { const g = await gather(); g.state.log.forEach(w => w[1] = 'reference'); return JSON.stringify(g, null, 1); }
 // Sends named players' progress to the server: the current state, plus rounds it hasn't had yet. A random key made here lets only this browser update the name.
 let syncing = false, syncAgain = false, synced = '';
 async function sync() {
-  const url = window.pocketSync || SYNC; if (!url || !me || S.fixRounds) return; if (syncing) { syncAgain = true; return; } syncing = true; const who = me;
+  const url = window.pocketSync || SYNC; if (!url || !me || !S.online || S.fixRounds) return; if (syncing) { syncAgain = true; return; } syncing = true; const who = me;
   try {
     const kk = 'pocket:key:' + who, sk = 'pocket:sent:' + who; localStorage[kk] ||= [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
     const { state, rounds } = await gather(), { log, fixRounds, ...rest } = state; let done = JSON.parse(localStorage[sk] || '{"log":"","round":0}');
     for (let i = 0; i < 40; i++) {
       const a = log.filter(w => w[0] > done.log).slice(0, 200), b = rounds.filter(q => q.id > done.round).sort((x, y) => x.id - y.id).slice(0, 100);
       if (i && !a.length && !b.length) break;
-      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ name: who, key: localStorage[kk], state: rest, log: a, rounds: b }) }); if (!res.ok) { synced = res.status === 403 ? 'This name is saved from another browser, so it is not updated from here.' : 'Not saved online yet. It will try again after your next round.'; break; }
+      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ name: who, key: localStorage[kk], state: rest, log: a, rounds: b }) }); if (!res.ok) { synced = res.status === 403 ? 'Someone already saves under this name from another browser. Add yourself under a different name.' : res.status === 409 ? 'The online list is full, so this is saved on this device only.' : res.status === 400 ? 'This could not be saved online.' : 'Not saved online yet. It will try again after your next round.'; break; }
       done = { log: a.length ? a[a.length - 1][0] : done.log, round: b.length ? b[b.length - 1].id : done.round }; localStorage[sk] = JSON.stringify(done); synced = 'Saved online at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
     }
   } catch { synced = 'Not saved online yet. It will try again after your next round.'; }
-  syncing = false; $('pSync').textContent = synced; if (syncAgain) { syncAgain = false; sync(); }
+  syncing = false; if (me === who) $('pSync').textContent = S.online ? synced : ''; if (syncAgain) { syncAgain = false; sync(); }
 }
 setTimeout(() => sync(), 4000);
+function netView() { // saving online is each player's own choice, because anyone can read it
+  $('pNet').hidden = !me || !(window.pocketSync || SYNC); $('pOn').textContent = S.online ? 'Stop saving online' : 'Save online';
+  $('pNetT').textContent = S.online ? 'Your scores and coaching data are saved online after every round. Anyone can see them.' : 'Save your scores and coaching data online after every round? Anyone could see them under this name, so use a nickname. Otherwise they stay on this device.';
+}
+$('pOn').onclick = async () => {
+  if (!S.online) { S.online = true; store(); netView(); $('pSync').textContent = 'Saving\u2026'; return sync(); }
+  const who = me, kk = 'pocket:key:' + who, sk = 'pocket:sent:' + who; S.online = false; store(); netView(); $('pSync').textContent = 'Removing\u2026';
+  try { const res = await fetch(window.pocketSync || SYNC, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ name: who, key: localStorage[kk] || '', remove: true }) }); if (!res.ok && res.status !== 403) throw 0; delete localStorage[sk]; $('pSync').textContent = res.ok ? 'Stopped. Your data is off the server, and off the public page within a few hours. Its past versions stay in the page history.' : 'Stopped.'; } catch { S.online = true; store(); netView(); $('pSync').textContent = 'Could not reach the server, so nothing changed. Try again.'; }
+};
 let packed = null; $('pAll').onclick = async () => {
   const done = t => $('pMsg').textContent = t; packed = await progress(); const f = new File([packed], 'pocket-progress.json', { type: 'application/json' });
   if (matchMedia('(pointer:coarse)').matches) {

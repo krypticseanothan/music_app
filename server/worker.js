@@ -1,6 +1,6 @@
 // Cloudflare Worker: keeps each player's progress in one small database. Nothing secret is needed here.
 // The app sends to it after every round, and a GitHub job (.github/workflows/collect.yml) copies it to the repo's "stats" branch.
-const SITE = 'https://krypticseanothan.github.io', MAX_BODY = 1_500_000, MAX_STATE = 600_000, MAX_ROWS = 5000, COLS = 18;
+const SITE = 'https://krypticseanothan.github.io', MAX_BODY = 1_500_000, MAX_STATE = 600_000, MAX_ROWS = 5000, MAX_PLAYERS = 10, COLS = 18;
 const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'GET, POST' };
 const say = (status, text) => new Response(text, { status, headers: cors }), json = v => new Response(JSON.stringify(v), { headers: { ...cors, 'content-type': 'application/json' } });
 const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -25,11 +25,20 @@ export class Book {
     const body = await req.text(); if (body.length > MAX_BODY) return say(413, 'Too long');
     let b; try { b = JSON.parse(body); } catch { return say(400, 'Bad data'); }
     const { name, key, state, log = [], rounds = [] } = b || {};
-    // The data is copied to a public repo, so only listed names are taken. Add names to PLAYERS in wrangler.toml.
-    if (typeof name !== 'string' || !(this.env.PLAYERS || '').split(',').map(n => n.trim()).includes(name)) return say(404, 'This name is not on the list');
+    // Anyone may register a name while OPEN is "1" and there is room. Names in RESERVED always have a place, and names in BLOCKED never do.
+    const list = v => (v || '').split(',').map(n => n.trim().toLowerCase()).filter(Boolean), low = typeof name === 'string' ? name.toLowerCase() : '';
+    if (!/^[\p{L}\p{N} _-]{1,20}$/u.test(name || '') || low === 'guest' || list(this.env.BLOCKED).includes(low)) return say(400, 'This name cannot be used');
+    if (b.remove === true) { // a player may take their own data back
+      const p = all('SELECT key FROM players WHERE name = ?', name)[0]; if (p && p.key !== await hash(String(key))) return say(403, 'Saved from another browser');
+      for (const t of ['players', 'log', 'rounds']) this.sql.exec(`DELETE FROM ${t} WHERE name = ?`, name); return say(200, 'Removed');
+    }
     if (typeof key !== 'string' || !/^[0-9a-f]{48}$/.test(key) || !state || typeof state !== 'object' || Array.isArray(state) || !Array.isArray(log) || !Array.isArray(rounds) || log.length > 200 || rounds.length > 100 || !log.every(w => isRow(w, name)) || !rounds.every(isRound)) return say(400, 'Bad data');
     const text = JSON.stringify(state); if (text.length > MAX_STATE) return say(413, 'Too long');
     const k = await hash(key), claim = String(this.env.CLAIM || '1'), had = all('SELECT key, claim FROM players WHERE name = ?', name)[0];
+    if (!had) {
+      const names = all('SELECT name FROM players').map(p => p.name.toLowerCase()), kept = list(this.env.RESERVED); if (names.includes(low)) return say(403, 'Name taken');
+      if (!kept.includes(low) && (this.env.OPEN !== '1' || new Set([...names, ...kept]).size >= MAX_PLAYERS)) return say(409, 'No room for new players');
+    }
     if (had && had.claim === claim && had.key !== k) return say(403, 'Saved from another browser'); // the first browser to use a name owns it, until CLAIM changes
     this.sql.exec('INSERT OR REPLACE INTO players (name, key, claim, saved, state) VALUES (?, ?, ?, ?, ?)', name, k, claim, new Date().toISOString(), text);
     for (const w of log) this.sql.exec('INSERT OR REPLACE INTO log (name, at, row) VALUES (?, ?, ?)', name, w[0], JSON.stringify(w));
